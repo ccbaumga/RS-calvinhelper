@@ -119,10 +119,6 @@
       <Project>{68FB922A-7CC8-4C6E-B13F-C34DDC578763}</Project>
       <Name>DBFinder</Name>
     </ProjectReference>
-    <ProjectReference Include="MyBIIntegration\MyBIIntegration.csproj">
-      <Project>{01b7fecf-88f8-4201-8ff1-ed1be3c1dbe5}</Project>
-      <Name>MyBIIntegration</Name>
-    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
 </Project>
