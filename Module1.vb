@@ -622,8 +622,8 @@ Skipper:
 #Region "Windows File Search"
     Dim countFoldersAndSubfoldersSearched As Integer
     Private Sub WindowsFileSearch()
-        Const startingdirectory As String = "C:\Users\cbaumgartner\documents\"
-        Const target As String = "instruction"
+        Const startingdirectory As String = "U:\Machine_Shop\"
+        Const target As String = "CXS-10F300"
         ' case-sensitive is false
         Dim listFileExtensions As List(Of String) = New List(Of String)({".xlsx"})
         countFoldersAndSubfoldersSearched = 0
@@ -658,16 +658,21 @@ Skipper:
     End Sub
 
     Private Function IsSubfolderInaccessible(subfolder1 As String) As Boolean
-        ' check if it's a system folder, such as "C:\users\cbaumgartner\documents\My Music"
-        Dim attributes As FileAttributes = File.GetAttributes(subfolder1)
-        If (attributes And FileAttributes.System) = FileAttributes.System Then
-            'Console.WriteLine($"{subfolder1} is a system folder.")
-            Return True ' skip if it's a system folder
-        End If
-        ' check if you have access to the access list
-        If subfolder1.ToLower.EndsWith("inetpub") Or subfolder1.ToLower.EndsWith("google") Then
-            Dim pause = 1
-        End If
+        Try
+            ' check if it's a system folder, such as "C:\users\cbaumgartner\documents\My Music"
+            Dim attributes As FileAttributes = File.GetAttributes(subfolder1)
+            If (attributes And FileAttributes.System) = FileAttributes.System Then
+                'Console.WriteLine($"{subfolder1} is a system folder.")
+                Return True ' skip if it's a system folder
+            End If
+            ' check if you have access to the access list
+            If subfolder1.ToLower.EndsWith("inetpub") Or subfolder1.ToLower.EndsWith("google") Then
+                Dim pause = 1
+            End If
+        Catch ex As Exception
+            Return True
+        End Try
+
         Try
             Dim x = File.GetAccessControl(subfolder1)
         Catch ex As Exception
