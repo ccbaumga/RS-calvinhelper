@@ -12,11 +12,1677 @@ Module Module1
         Console.WriteLine("starting...")
 
         'write which thing you want to do
-        RemnantSimulation()
+        WindowsFileSearch()
 
         Console.WriteLine("Done.")
         Console.ReadKey()
     End Sub
+
+
+
+#Region "Sigmanest GRYSMT"
+    Private Sub FindSigmanestBLKSMT()
+        Const rootfolder = "\\upfnasigma1\SNDATA\"
+        Const texttofind = "GRNTXT"
+        Dim skipfolders = {".git", "EngineeringSource", "eReport", "NC", "PARTS", "WOL", "PartSaveOutput", "WS", "Reports", "Reports90"}
+        Dim listskipfullfolders As List(Of String) = New List(Of String)()
+        For Each subf In skipfolders
+            Dim fullskipfolder = Path.Combine(rootfolder, subf)
+            listskipfullfolders.Add(fullskipfolder)
+        Next
+        FindSigmanestBLKSMTRecursive(rootfolder, texttofind, listskipfullfolders)
+    End Sub
+
+    Private Sub FindSigmanestBLKSMTRecursive(curfolder As String, texttofind As String, listskipfullfolders As List(Of String))
+        If listskipfullfolders.Contains(curfolder) Then
+            Return
+        End If
+        Console.WriteLine("Searching " + curfolder)
+        ' check the files
+        Dim listfiles = Directory.GetFiles(curfolder)
+        For Each file1 In listfiles
+            SearchFileForText(file1, texttofind)
+        Next
+        ' check the subfolders
+        Dim listsubfolders = Directory.GetDirectories(curfolder)
+        For Each subf1 In listsubfolders
+            FindSigmanestBLKSMTRecursive(subf1, texttofind, listskipfullfolders)
+        Next
+
+    End Sub
+
+    Private Sub SearchFileForText(fullfilename As String, text As String)
+        Try
+            Dim entirefiletext As String = File.ReadAllText(fullfilename)
+            Dim upperentirefiletext = entirefiletext.ToUpper()
+            If upperentirefiletext.Contains(text) Then
+                Console.WriteLine(fullfilename)
+            End If
+        Catch ex As Exception
+            Console.WriteLine(ex.Message)
+        End Try
+    End Sub
+#End Region
+
+#Region "Tim Thing"
+    Private Sub TimThingAddQuoteAndComma()
+        Dim srcfile As String = "C:\Users\cbaumgartner\Documents\tim order numbers.txt"
+        Dim resultfile As String = "C:\Users\cbaumgartner\Documents\timordernumbersformatted.txt"
+        File.WriteAllText(resultfile, "")
+        Dim enum1 As IEnumerable(Of String) = File.ReadLines(srcfile)
+        For Each line1 As String In enum1
+            If line1.Trim() = "" Then
+                Continue For
+            End If
+            Dim trimmedline As String = line1.Substring(4)
+            Dim formattedline As String = String.Format("('{0}'), {1}", trimmedline, vbCrLf)
+            File.AppendAllText(resultfile, formattedline)
+        Next
+    End Sub
+#End Region
+
+#Region "String Formattings"
+    Private Sub TestStringFormattings()
+        Dim number1 As Decimal = -0.000034
+        Dim stringrep1 As String = number1.ToString("#.####")
+        Dim stringrep2 As String = String.Format("{0:F4}", number1)
+        Console.WriteLine(stringrep1)
+
+        Console.WriteLine(stringrep2)
+    End Sub
+
+    Private Sub TestStringFormatting()
+        Dim testdouble As Double = 42.355
+        Dim teststring As String = String.Format("dkjsbf X{0:F4} Y0", testdouble)
+        Console.WriteLine(teststring)
+        Console.WriteLine()
+        Dim text As String = GenerateSinglePassCropText(60.26, 120.26, 1, 70, -1)
+        Console.Write(text)
+        Dim x = 0
+    End Sub
+
+    Private Sub TestStringFormatting2()
+        Dim testint As Integer = 12
+        Dim teststring As String = String.Format("dkjsbf X{0:0000} Y0", testint)
+        Console.WriteLine(teststring)
+        Console.WriteLine()
+        Dim x = 0
+    End Sub
+#End Region
+
+#Region "search folder for file"
+    Private Sub searchFolderForFilename()
+        Dim keywords As String() = {"tool", "setup"}
+        Dim root As String = "\\thermwi05\d$\"
+        'Dim root As String = "C:\Machining\"
+        Console.WriteLine(String.Format("Searching {0} for {1}... Starting...", root, displayStringArray(keywords)))
+        searchFolderRecur(root, keywords)
+    End Sub
+
+    ' searches this folder for matches, then recursively searches subfolders
+    Private Sub searchFolderRecur(folderfullpath As String, keywords As String())
+        'Console.WriteLine(String.Format("Searching {0} for {1}...", folderfullpath, displayStringArray(keywords)))
+        'check for a match
+        Dim listfiles As String() = {}
+        Try
+            listfiles = IO.Directory.GetFiles(folderfullpath)
+        Catch ex As Exception
+            'Console.WriteLine(ex.Message)
+            Return
+        End Try
+
+        For Each filename As String In listfiles
+            For Each keyword As String In keywords
+                If Not filename.ToUpper.Contains(keyword.ToUpper) Then
+                    GoTo Skipper
+                End If
+            Next
+            Console.WriteLine(String.Format("Match Found: {0}", filename))
+Skipper:
+        Next
+        Dim listfolders As String() = IO.Directory.GetDirectories(folderfullpath)
+        For Each subdir As String In listfolders
+            searchFolderRecur(subdir, keywords)
+        Next
+
+    End Sub
+
+    Private Function displayStringArray(stringarray As String()) As String
+        Dim strbuild As StringBuilder = New StringBuilder("")
+        strbuild.Append("[")
+        For Each str As String In stringarray
+            strbuild.Append(str)
+            strbuild.Append(";")
+        Next
+        strbuild.Append("]")
+        Return strbuild.ToString
+    End Function
+#End Region
+
+#Region "copy file to share drive"
+    Private Sub copyFileToShare()
+        Dim origpath = "C:\Users\cbaumgartner\Documents\"
+        Dim filename = "transferAcumaticaPriceDataToBasePrice.txt"
+        Dim newpath = "\\WI-KSCHWEITZER1\c$\Temp\"
+        CopyFileToDest2(newpath, filename, origpath)
+
+        Console.ReadKey()
+
+    End Sub
+
+    Private Function CopyFileToDest(path As String, file As String, temppath As String) As Boolean
+        Try
+            Dim sourcefilename = String.Format("{0}{1}", temppath, file)
+            Dim destfilename = String.Format("{0}{1}", path, file)
+            IO.File.Copy(sourcefilename, destfilename, True)
+            Console.WriteLine(String.Format("File successfully copied from {0} to {1}", temppath, path))
+            Return True
+        Catch ex As Exception
+            Console.WriteLine(String.Format("File copy from {0} to {1} failed: {2}", temppath, path, ex.Message))
+            Return False
+        End Try
+    End Function
+
+    Private Function CopyFileToDest2(path As String, file As String, temppath As String) As Boolean
+        Try
+
+            Dim sourcefilename = String.Format("{0}{1}", temppath, file)
+            Dim destfilename = String.Format("{0}{1}", path, file)
+
+            Dim fiCADVault As New IO.FileInfo(sourcefilename)
+            If fiCADVault.Exists Then
+                fiCADVault.CopyTo(destfilename, True)
+            End If
+            Console.WriteLine(String.Format("File successfully copied from {0} to {1}", temppath, path))
+            Return True
+
+        Catch ex As Exception
+            Console.WriteLine(String.Format("File copy from {0} to {1} failed: {2}", temppath, path, ex.Message))
+            Return False
+        End Try
+
+    End Function
+
+#End Region
+
+#Region "get lot nos"
+    Private Sub GetLotNos()
+        GetLotNosToExcel("and sitecd = 30", "and shippeddate > '01-01-2021'")
+    End Sub
+
+    ' get all the plastic lot numbers for all the jobs that are 
+    Private Sub GetLotNosToExcel(sPlantClause As String, sDateClause As String) ' enter these as where clauses
+        Using conn As New SqlConnection(My.Settings.connTT)
+            conn.Open()
+            Dim sSql As String = ""
+            ' get the first set of data
+            Dim sSqlBuild As StringBuilder = New StringBuilder("")
+            sSqlBuild.Append("select a.jobnbr, a.sitecd, a.baccountid, a.descr, a.[status], a.shippeddate, a.prodareaid, b.AcctName, p.[Description] as prodarea")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("FROM [upfacusql].[AcumaticaDB].[dbo].[upfviewAcuJobs] a")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("left join [upfacusql].[AcumaticaDB].[dbo].[BAccount] b on b.BAccountID = a.BAccountID and b.CompanyID = 3")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("left join [UPFSQL1].[TankTrak].[dbo].[tblSlotListProdGroups] p on a.prodareaid = p.id")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("where a.status = 'C'")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("and p.[Description] <> 'SmallItems'")
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.AppendFormat("{0} {1}", sPlantClause, sDateClause)
+            sSqlBuild.Append(vbCrLf)
+            sSqlBuild.Append("order by shippeddate desc")
+            sSql = sSqlBuild.ToString
+            Dim result As New DataTable
+            Using cmd As New SqlCommand(sSql, conn)
+                cmd.CommandType = CommandType.Text
+                Using dataAdaptor As New SqlDataAdapter(cmd)
+                    dataAdaptor.Fill(result)
+                End Using
+            End Using
+
+            ' write header in excel
+            Dim filename = "JRLotNumbersByJobnbr.csv"
+            Dim filepath = "C:\Users\cbaumgartner\Documents\"
+            Dim headertext = "Job Number,Description,Company,ShippedDate,ProdArea,FirstCutDate,Lot Numbers...," & vbCrLf
+            My.Computer.FileSystem.WriteAllText(filepath & filename, headertext, False)
+
+            ' get the second set of data for each row in the first set
+            For Each r In result.Rows
+                Dim jobnbr As String = r!jobnbr
+                Dim descr As String = r!descr
+                Dim company As String = r!AcctName
+                Dim shippedstring As String = r!shippeddate
+                Dim shippeddate = ParseDateString(shippedstring)
+                Dim ProdArea As String = r!prodarea
+
+                ' get the first cut date
+                sSqlBuild = New StringBuilder("")
+                sSqlBuild.Append("Select min(c.logtimestamp) As firstcuttime")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("From [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] d")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("Left Join [UPFSQL1].[TankTrak].[dbo].[tblCAMLotNo] c on c.batchid = d.batchno")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("where d.description like '")
+                sSqlBuild.Append(jobnbr)
+                sSqlBuild.Append("' + '[_]%'")
+                sSql = sSqlBuild.ToString
+                Dim result2 As New DataTable
+                Using cmd As New SqlCommand(sSql, conn)
+                    cmd.CommandType = CommandType.Text
+                    Using dataAdaptor As New SqlDataAdapter(cmd)
+                        dataAdaptor.Fill(result2)
+                    End Using
+                End Using
+                Dim firstcutstring As String
+                If IsDBNull(result2.Rows(0)!firstcuttime) Then
+                    firstcutstring = ""
+                Else
+                    firstcutstring = result2.Rows(0)!firstcuttime
+                End If
+                Dim firstcutdate = ParseDateString(firstcutstring)
+
+                'write what we have so far
+                Dim sOut As String = String.Format("{0},{1},{2},{3},{4},{5},", ReplaceCommas(jobnbr), ReplaceCommas(descr), ReplaceCommas(company), ReplaceCommas(shippeddate), ReplaceCommas(ProdArea), ReplaceCommas(firstcutdate))
+                My.Computer.FileSystem.WriteAllText(filepath & filename, sOut, True)
+
+                'get all the lot numbers
+                sSqlBuild = New StringBuilder("")
+                sSqlBuild.Append("select d.batchno, d.description, c.batchid, c.programname, c.partno, c.LotNo, c.logtimestamp")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("from [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] d")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("left join [UPFSQL1].[TankTrak].[dbo].[tblCAMLotNo] c on c.batchid = d.batchno")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("where 1=1")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("and d.description like '")
+                sSqlBuild.Append(jobnbr)
+                sSqlBuild.Append("[_]%'")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("and not exists (select batchno from [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] b2 where b2.timestamp > d.timestamp and d.description = b2.description)")
+                sSqlBuild.Append(vbCrLf)
+                sSqlBuild.Append("order by isnull(logtimestamp, '')")
+                sSql = sSqlBuild.ToString
+                Dim result3 As New DataTable
+                Using cmd As New SqlCommand(sSql, conn)
+                    cmd.CommandType = CommandType.Text
+                    Using dataAdaptor As New SqlDataAdapter(cmd)
+                        dataAdaptor.Fill(result3)
+                    End Using
+                End Using
+                For Each r2 In result3.Rows
+                    Dim sLotno As String
+                    'Try
+                    If IsDBNull(r2!LotNo) Then
+                        sLotno = ""
+                    Else
+                        sLotno = r2!LotNo
+                    End If
+                    'Catch ex As Exception
+                    '    sLotno = ""
+                    'End Try
+                    My.Computer.FileSystem.WriteAllText(filepath & filename, sLotno & ",", True)
+                Next
+                My.Computer.FileSystem.WriteAllText(filepath & filename, vbCrLf, True)
+            Next
+
+        End Using
+    End Sub
+
+    Private Function ParseDateString(firstcutstring) As String
+        If IsDBNull(firstcutstring) OrElse firstcutstring = "" Then
+            Return ""
+        End If
+        Dim firstcutdatetime As Date = Date.Parse(firstcutstring)
+        Dim firstcutyear = firstcutdatetime.Year
+        Dim firstcutmonth = firstcutdatetime.Month
+        Dim firstcutday = firstcutdatetime.Day
+        Dim firstcutdate = String.Format("{0}-{1}-{2}", firstcutyear, firstcutmonth, firstcutday)
+        Return firstcutdate
+    End Function
+
+    Private Function ReplaceCommas(inp As String) As String
+        Return inp.Replace(",", "-")
+    End Function
+#End Region
+
+#Region "generate single pass crop text"
+    Private Function GenerateSinglePassCropText(cursheetwidth As Double, cursheetlength As Double, cursheetthickness As Double, xcroploc As Double, ycroploc As Double) As String
+        Const cropFeedRate As Integer = 400
+        Const cropTool As Integer = 5
+        If xcroploc <> -1 And ycroploc <> -1 Then
+            Return "" ' error. don't write the crop cut
+        End If
+        Dim sBuild As StringBuilder = New StringBuilder("")
+        sBuild.Append(vbCrLf & vbCrLf & "(CROP CUT)" & vbCrLf)
+        Dim line As String = String.Format("[CALL ""TOOLCHTO.00{1}""]{0}", vbCrLf, cropTool)
+        sBuild.Append(line)
+        sBuild.Append("G90" & vbCrLf)
+        sBuild.Append("G90G00" & vbCrLf)
+        ' prevent single pass crop cuts for > 0.75
+        Dim cropdepth As Double = cursheetthickness
+        If cropdepth > 0.75 Then
+            cropdepth = 0.75
+            line = String.Format("[CROPZ=-{1:F4}]{0}", vbCrLf, cropdepth)
+            sBuild.Append(line)
+            sBuild.Append("G00 Z1" & vbCrLf)
+            If xcroploc <> 0 Then
+                line = String.Format("G00 X{1:F4} Y0{0}", vbCrLf, xcroploc)
+                sBuild.Append(line)
+                sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
+                line = String.Format("G01 X{1:F4} Y{2:F4}  F{3}.{4}{0}", vbCrLf, xcroploc, cursheetwidth + 0.5, cropFeedRate, cropTool)
+                sBuild.Append(line)
+            Else
+                line = String.Format("G00 X0 Y{1:F4}{0}", vbCrLf, ycroploc)
+                sBuild.Append(line)
+                sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
+                line = String.Format("G01 X{2:F4} Y{1:F4}  F{3}.{4}{0}", vbCrLf, ycroploc, cursheetlength + 0.5, cropFeedRate, cropTool)
+                sBuild.Append(line)
+            End If
+        End If
+        line = String.Format("[CROPZ=-{1:F4}]{0}", vbCrLf, cursheetthickness)
+        sBuild.Append(line)
+        sBuild.Append("G00 Z1" & vbCrLf)
+        If xcroploc <> 0 Then
+            line = String.Format("G00 X{1:F4} Y0{0}", vbCrLf, xcroploc)
+            sBuild.Append(line)
+            sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
+            line = String.Format("G01 X{1:F4} Y{2:F4}  F{3}.{4}{0}", vbCrLf, xcroploc, cursheetwidth + 0.5, cropFeedRate, cropTool)
+            sBuild.Append(line)
+        Else
+            line = String.Format("G00 X0 Y{1:F4}{0}", vbCrLf, ycroploc)
+            sBuild.Append(line)
+            sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
+            line = String.Format("G01 X{2:F4} Y{1:F4}  F{3}.{4}{0}", vbCrLf, ycroploc, cursheetlength + 0.5, cropFeedRate, cropTool)
+            sBuild.Append(line)
+        End If
+        sBuild.Append("G00 Z1" & vbCrLf)
+        Dim ret As String = sBuild.ToString()
+        Return ret
+    End Function
+
+#End Region
+
+#Region "getlistofbatchesfromqarows"
+    Private Function GetListOfBatchesFromQARows(result1 As DataTable) As List(Of Integer)
+        Dim listBatchesStale As List(Of Integer) = New List(Of Integer)
+        For Each row1 As DataRow In result1.Rows
+            Dim sHD As String = row1!helpingdata
+            Dim sBatches As String = sHD.Replace("AB By PartType: ", "")
+            Dim separator As Char() = {"="c, ";"c}
+            Dim sParts() As String = sBatches.Split(separator)
+            For i As Integer = 0 To sParts.Length - 1
+                If i Mod 2 = 1 Then ' only get the batches not the descriptions
+                    Dim s As String = sParts(i)
+                    Dim sBatch As String = s
+                    If sBatch.ToUpper.StartsWith("B") Then
+                        sBatch = sBatch.Substring(1)
+                    End If
+                    Dim temp As Integer
+                    If Integer.TryParse(sBatch, temp) Then
+                        listBatchesStale.Add(temp)
+                    End If
+                End If
+            Next
+        Next
+        Return listBatchesStale
+    End Function
+
+    Private Function CreateInStringFromBatches(listBatches As List(Of Integer)) As String
+        Dim sBuild As StringBuilder = New StringBuilder("")
+        sBuild.Append("(")
+        For i As Integer = 0 To listBatches.Count - 2
+            sBuild.AppendFormat("'{0}', ", listBatches(i))
+        Next
+        sBuild.AppendFormat("'{0}') ", listBatches(listBatches.Count - 1))
+        Dim sBatchstring As String = sBuild.ToString()
+        Return sBatchstring
+    End Function
+#End Region
+
+#Region "KeywordsChecker"
+
+    Private Sub KeywordsCheckerWrap()
+        Dim layername As String = "Covers Fab-MAT(BLKSMT) [PNAME-T3-C2]Kit1"
+        'Dim keywords As String = "(Kit1|Kit 1|Kit_1)&!(Kit10|Kit_10|Kit 10)"
+        Dim keywords As String = "covers % mat % ame"
+        Console.WriteLine(layername)
+        'Dim bret = DoesLayernameFitKeywords(layername, keywords)
+
+        layername = layername.ToUpper
+        keywords = keywords.ToUpper
+        Dim bret = DoesLayernameFitKeywordsPercent(layername, keywords)
+        Console.WriteLine(bret)
+    End Sub
+
+
+    ''' <summary>
+    ''' A recursive function that determines whether the given layer is a match for the given keywords
+    ''' </summary>
+    ''' <param name="layer">the layername to check</param>
+    ''' <param name="keywords">the keywords to match</param>
+    ''' <returns>true if it is a match, otherwise false</returns>
+    Private Function DoesLayernameFitKeywords(layer As String, keywords As String) As Boolean
+        ' example keywords string: (Kit1|Kit 1|Kit_1)&!(Kit10|Kit_10|Kit 10) which means any of the kit 1's but also not any of the kit 10's
+        ' this is a recursive function
+
+        ' debug
+        Console.WriteLine(keywords)
+
+        ' first, trim
+        Dim layer1 As String = layer.ToUpper().Trim()
+        Dim text As String = keywords.ToUpper().Trim()
+        ' see if there are logical operators present in the keywords
+        Dim bContainsSpecialChars As Boolean = False
+        Const specialChars As String = "()&|!"
+        For Each char1 As Char In specialChars
+            If text.Contains(char1) Then
+                bContainsSpecialChars = True
+                Exit For
+            End If
+        Next
+        ' if there are not, search for the string
+        If Not bContainsSpecialChars Then
+            If layer1.Contains(text) Then
+                Return True
+            Else
+                Return False
+            End If
+        End If
+
+
+        ' there are special chars
+        ' search for the first operator
+        Dim parenthesesdeep As Integer = 0 ' track whether you are inside of parenthesis
+        For i As Integer = 0 To text.Length - 1
+            ' i = the character of the string at its 0-i position
+            Dim curchar As Char = text.Chars(i)
+            If curchar = "("c Then
+                parenthesesdeep += 1
+            End If
+            If curchar = ")"c Then
+                parenthesesdeep -= 1
+            End If
+            If parenthesesdeep < 0 Then
+                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : parentheses violation", text))
+                Return False
+            End If
+            If parenthesesdeep > 0 Then
+                Continue For
+            End If
+            ' we are not inside any parentheses right now
+            If curchar = "&"c Then ' split at the first and/or
+                Dim leftside As String = text.Substring(0, i)
+                Dim rightside As String = text.Substring(i + 1, text.Length - i - 1)
+                Dim leftsideresult As Boolean = DoesLayernameFitKeywords(layer, leftside)
+                Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
+                Dim ret As Boolean = leftsideresult And rightsideresult
+                Return ret
+            End If
+            If curchar = "|"c Then ' split at the first and/or
+                Dim leftside As String = text.Substring(0, i)
+                Dim rightside As String = text.Substring(i + 1, text.Length - i - 1)
+                Dim leftsideresult As Boolean = DoesLayernameFitKeywords(layer, leftside)
+                Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
+                Dim ret As Boolean = leftsideresult Or rightsideresult
+                Return ret
+            End If
+        Next
+        ' we iterated through the entire thing and there was no &/| that was valid
+        Dim firstchar As Char = text.Chars(0)
+        ' check for Not
+        If firstchar = "!"c Then
+            Dim rightside As String = text.Substring(1)
+            Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
+            Dim ret As Boolean = Not rightsideresult
+            Return ret
+        End If
+        ' check for Parens
+        If firstchar = "("c Then
+            Dim lastchar As Char = text.Chars(text.Length - 1)
+            If lastchar <> ")"c Then
+                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : parentheses violation", text))
+                Return False
+            End If
+            Dim inside As String = text.Substring(1, text.Length - 2)
+            Dim insideresult As Boolean = DoesLayernameFitKeywords(layer, inside)
+            Dim ret As Boolean = insideresult
+            Return ret
+        End If
+        ' we checked everything and nothing fit
+        MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : unknown violation", text))
+        Return False
+    End Function
+
+    ''' <summary>
+    ''' determines if the given layer fits the description of the given keywords
+    ''' </summary>
+    ''' <param name="layer">the layername in which to search, already capitalized</param>
+    ''' <param name="keywordtext">the text to search for, already capitalized and containing a % and no other special characters</param>
+    ''' <returns>true if it fits, false if it doesn't or there was an error</returns>
+    Private Function DoesLayernameFitKeywordsPercent(layer As String, keywordtext As String) As Boolean
+        ' check for %
+        ' (% must be used only with string literals)
+        ' Ex: this & is%valid
+        ' Ex: this % is % also & valid
+        ' Ex: this % (is & (not | valid))
+
+        ' check for other stupid stuuf
+        Const specialChars As String = "()&|!"
+        For Each char1 As Char In specialChars
+            If keywordtext.Contains(char1) Then
+                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : percent violation", keywordtext))
+                Return False
+            End If
+        Next
+
+        ' split the keyword
+        Dim listChunks As List(Of String) = New List(Of String) ' the list of fragments
+        Dim textremaining = keywordtext
+        While (textremaining.Contains("%"))
+            Dim firstloc As Integer = textremaining.IndexOf("%")
+            Dim firsthalf As String = textremaining.Substring(0, firstloc)
+            Dim secondhalf As String = textremaining.Substring(firstloc + 1, textremaining.Length - firstloc - 1)
+            firsthalf = firsthalf.Trim()
+            listChunks.Add(firsthalf)
+            secondhalf = secondhalf.Trim()
+            textremaining = secondhalf
+            If firsthalf = "" Or secondhalf = "" Then
+                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : percent violation", keywordtext))
+                Return False
+            End If
+        End While
+        listChunks.Add(textremaining)
+
+        ' see if the layer contains all the chunks
+        For Each chunk1 As String In listChunks
+            If Not layer.Contains(chunk1) Then
+                Return False ' if it doesnt have all the chunks, it doesn't have them all in order
+            End If
+        Next
+
+        ' iterate through and see if it has them all in order
+        Dim layerremaining As String = layer
+        For Each chunk1 As String In listChunks
+            Dim startindex As Integer = layerremaining.IndexOf(chunk1)
+            If startindex = -1 Then
+                Return False ' chunk not found
+            End If
+            ' chunk found
+            Dim rightside As String = layerremaining.Substring(startindex + chunk1.Length, layerremaining.Length - chunk1.Length - startindex)
+            layerremaining = rightside
+        Next
+        Return True
+    End Function
+
+#End Region
+
+#Region "Windows File Search"
+    Dim countFoldersAndSubfoldersSearched As Integer
+    Private Sub WindowsFileSearch()
+        Const startingdirectory As String = "C:\Users\cbaumgartner\documents\"
+        Const target As String = "instruction"
+        ' case-sensitive is false
+        Dim listFileExtensions As List(Of String) = New List(Of String)({".xlsx"})
+        countFoldersAndSubfoldersSearched = 0
+        Dim sMsg As String = String.Format("Searching {0} for {1}...", startingdirectory, target)
+        Console.WriteLine(sMsg)
+        recursiveSearchWindowsFile(startingdirectory, target)
+        Dim sMsg2 As String = String.Format("Searched {0} Folders/subfolders. ", countFoldersAndSubfoldersSearched)
+        Console.WriteLine(sMsg2)
+    End Sub
+
+    Private Sub recursiveSearchWindowsFile(sDirectory As String, sTarget As String, Optional listFileExtensions As List(Of String) = Nothing)
+        ' update count folders
+        countFoldersAndSubfoldersSearched += 1
+        ' first, list all the files in this folder
+        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
+        For Each file1 As String In curFolderFilelist
+            Dim capsfile1 As String = file1.ToUpper()
+            Dim capstarget As String = sTarget.ToUpper()
+            If capsfile1.Contains(capstarget) Then
+                Dim sMsg As String = String.Format("Found match {0}", file1)
+                'Dim sMsg As String = String.Format("Found match {0} in {1}", file1, sDirectory)
+                Console.WriteLine(sMsg)
+            End If
+        Next
+        ' next, search all subfolders
+        Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
+        For Each subfolder1 As String In curFolderSubfolderList
+            If Not IsSubfolderInaccessible(subfolder1) Then
+                recursiveSearchWindowsFile(subfolder1, sTarget, listFileExtensions)
+            End If
+        Next
+    End Sub
+
+    Private Function IsSubfolderInaccessible(subfolder1 As String) As Boolean
+        ' check if it's a system folder, such as "C:\users\cbaumgartner\documents\My Music"
+        Dim attributes As FileAttributes = File.GetAttributes(subfolder1)
+        If (attributes And FileAttributes.System) = FileAttributes.System Then
+            'Console.WriteLine($"{subfolder1} is a system folder.")
+            Return True ' skip if it's a system folder
+        End If
+        ' check if you have access to the access list
+        If subfolder1.ToLower.EndsWith("inetpub") Or subfolder1.ToLower.EndsWith("google") Then
+            Dim pause = 1
+        End If
+        Try
+            Dim x = File.GetAccessControl(subfolder1)
+        Catch ex As Exception
+            'Console.WriteLine($"Access failed for {subfolder1}.")
+            Return True ' skip if it's a system folder
+        End Try
+        ' check if you actually have access
+        Try
+            Dim y = Directory.EnumerateFiles(subfolder1)
+        Catch ex As Exception
+            'Console.WriteLine($"Enumerate failed for {subfolder1}.")
+            Return True ' skip if it's a system folder
+        End Try
+
+
+        Return False
+    End Function
+
+#End Region
+
+#Region "NestedFolderContentSize"
+
+    Private Sub NestedFolderContentSize()
+        Const startingdirectory As String = "C:\robotvideos\"
+        Dim cout As String = String.Format("Summing files size in {0}...", startingdirectory)
+        Console.WriteLine(cout)
+        ' first, create a dictionary of results
+        Dim dictResults As Dictionary(Of String, Long) = New Dictionary(Of String, Long)()
+
+        ' first, add up the size of direct files
+        Dim sumDirectFileSize As Long = SumFileContentSizeDirect(startingdirectory)
+        dictResults.Add(startingdirectory, sumDirectFileSize)
+        'Dim sSumDirectFileSize As String = convertByteLongToReadableString(sumDirectFileSize)
+        'cout = String.Format("{0} direct files: {1}", startingdirectory, sSumDirectFileSize)
+        'Console.WriteLine(cout)
+        ' next, get a list of all subfolders
+        Dim curFolderSubfolderList = Directory.GetDirectories(startingdirectory)
+        For Each subfolder1 As String In curFolderSubfolderList
+            If Not IsSubfolderInaccessible(subfolder1) Then
+                Dim sumSizeFolderContents As Long = ContentSizeThisFolder(subfolder1)
+                'cout = String.Format("{0} : {1}", subfolder1, convertByteLongToReadableString(sumSizeFolderContents))
+                'Console.WriteLine(cout)
+                dictResults.Add(subfolder1, sumSizeFolderContents)
+            Else
+
+            End If
+
+        Next
+        ' Sort by value
+        Dim sortedByValue = dictResults.OrderBy(Function(kvp) kvp.Value * -1)
+        ' display results
+        For Each entry1 In sortedByValue
+            Dim name As String = entry1.Key
+            Dim size1 As Long = entry1.Value
+            Dim size2 As String = convertByteLongToReadableString(size1)
+            Dim width = 40 ' left column width
+            cout = String.Format("{0,-" & width & "} : {1}", name, size2)
+            Console.WriteLine(cout)
+        Next
+        ' display total sum
+        Dim totalsum As Long = 0
+        For Each entry1 In sortedByValue
+            Dim size1 As Long = entry1.Value
+            totalsum += size1
+        Next
+        cout = String.Format("Total Size : {0}", convertByteLongToReadableString(totalsum))
+        Console.WriteLine(cout)
+    End Sub
+
+    Private Function ContentSizeThisFolder(sDirectory As String) As Long
+        ' add up the content of this direct folder. then recursively call on subfolders
+        ' direct folder first
+        Dim cursum As Long = 0
+        Dim curfoldersum As Long = SumFileContentSizeDirect(sDirectory)
+        cursum += curfoldersum
+        ' then do subfolders
+        Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
+        For Each subfolder1 As String In curFolderSubfolderList
+            If Not IsSubfolderInaccessible(subfolder1) Then
+                Dim sumSizeFolderContents As Long = ContentSizeThisFolder(subfolder1)
+                cursum += sumSizeFolderContents
+            Else
+
+            End If
+        Next
+        Return cursum
+    End Function
+
+    Private Function convertByteLongToReadableString(bytes As Long) As String
+        If bytes < 1024 Then
+            Dim ret = String.Format("{0} bytes", bytes)
+            Return ret
+        ElseIf bytes < 1024 * 1024 Then
+            Dim kbytes As Double = bytes / 1024.0
+            Dim ret = String.Format("{0:F2} KB", kbytes)
+            Return ret
+        ElseIf bytes < 1024 * 1024 * 1024 Then
+            Dim mbytes As Double = bytes / (1024.0 * 1024.0)
+            Dim ret = String.Format("{0:F2} MB", mbytes)
+            Return ret
+        ElseIf bytes < 1024L * 1024 * 1024 * 1024 Then
+            Dim gbytes As Double = bytes / (1024.0 * 1024.0 * 1024.0)
+            Dim ret = String.Format("{0:F2} GB", gbytes)
+            Return ret
+        Else
+            Dim gbytes As Double = bytes / (1024.0 * 1024.0 * 1024.0)
+            Dim ret = String.Format("{0:F2} GB", gbytes)
+            Return ret
+        End If
+    End Function
+
+    Private Function SumFileContentSizeDirect(sDirectory As String) As Long
+        ' first, list all the files in this folder
+        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
+        Dim sumbytes As Long = 0
+        For Each file1 As String In curFolderFilelist
+            sumbytes = sumbytes + GetFileSize(file1)
+        Next
+        Return sumbytes
+    End Function
+
+    Private Function GetFileSize(file1fullpath As String) As Long
+        Dim info As New FileInfo(file1fullpath)
+        ' Get length of the file.
+        Dim length1 As Long
+        Try
+            length1 = info.Length
+        Catch ex As Exception
+            length1 = 0
+        End Try
+        ' this value is in bytes? yes
+        Return length1
+    End Function
+#End Region
+
+#Region "sigmanest parts cleanup fix"
+    Private Sub PartsCleanupFix()
+
+    End Sub
+#End Region
+
+#Region "CheckFolderSize"
+    Private Sub CheckFolderSizes()
+        'constants
+        Const startingdirectory As String = "C:\"
+        Const includeSubfolders As Boolean = True
+        Dim mindisplay As Long = 1024L * 1024L * 1024 * 5
+
+        Dim sMsg As String = String.Format("Summing filesize in {0} ...", startingdirectory)
+        Console.WriteLine(sMsg)
+        Dim ret As Double = SumFolderSize(startingdirectory, includeSubfolders, mindisplay)
+    End Sub
+
+    Private Function SumFolderSize(sDirectory As String, includeSub As Boolean, mindisplay As Long) As Double
+        Dim curfoldersumsize As Long = 0
+        ' local files
+        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
+        For Each file1 As String In curFolderFilelist
+            Dim curfilesize = FileSystem.FileLen(file1)
+            curfoldersumsize += curfilesize
+            'Dim sMsg2 As String = String.Format("Size of {0} is {1}. ", file1, displayFilesizeK(curfilesize))
+            'Console.WriteLine(sMsg2)
+        Next
+
+        ' subfolders
+        If includeSub Then
+            Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
+            For Each subfolder1 As String In curFolderSubfolderList
+                If Not IsSubfolderInaccessibleForSize(subfolder1) Then
+                    Dim sub1size = SumFolderSize(subfolder1, includeSub, mindisplay)
+                    curfoldersumsize += sub1size
+                End If
+            Next
+        End If
+
+        'display
+        If curfoldersumsize >= mindisplay Then
+            Dim sMsg As String = String.Format("Total size of {0} is {1}. ", sDirectory, displayFilesizeK(curfoldersumsize))
+            Console.WriteLine(sMsg)
+        End If
+
+        Return curfoldersumsize
+    End Function
+
+    Private Function displayFilesize(filesize As Long) As String
+        ' filesize (Long) is in bytes
+        If filesize < 0 Then
+            Return "ErrorSize"
+        End If
+        If filesize < 1000 Then
+            Dim ret As String = String.Format("{0} Bytes", filesize)
+            Return ret
+        End If
+        If filesize < 1000000 Then
+            Dim numKb As Double = filesize / 1000.0
+            Dim ret As String = String.Format("{0:0.00} KB", numKb)
+            Return ret
+        End If
+        If filesize < 1000000000 Then
+            Dim numMb As Double = filesize / 1000000.0
+            Dim ret As String = String.Format("{0:0.00} MB", numMb)
+            Return ret
+        End If
+        If filesize >= 1000000000 Then
+            Dim numGb As Double = filesize / 1000000000.0
+            Dim ret As String = String.Format("{0:0.00} GB", numGb)
+            Return ret
+        End If
+    End Function
+
+    Private Function displayFilesizeK(filesize As Long) As String
+        ' filesize (Long) is in bytes
+        If filesize < 0 Then
+            Return "ErrorSize"
+        End If
+        If filesize < 1024 Then
+            Dim ret As String = String.Format("{0} Bytes", filesize)
+            Return ret
+        End If
+        If filesize < (1024 * 1024) Then
+            Dim numKb As Double = filesize / 1024.0
+            Dim ret As String = String.Format("{0:0.00} KB", numKb)
+            Return ret
+        End If
+        If filesize < (1024 * 1024 * 1024) Then
+            Dim numMb As Double = filesize / (1024.0 * 1024.0)
+            Dim ret As String = String.Format("{0:0.00} MB", numMb)
+            Return ret
+        End If
+        If filesize >= (1024 * 1024 * 1024) Then
+            Dim numGb As Double = filesize / (1024.0 * 1024.0 * 1024.0)
+            Dim ret As String = String.Format("{0:0.00} GB", numGb)
+            Return ret
+        End If
+    End Function
+
+    Private Function IsSubfolderInaccessibleForSize(subfolder1 As String) As Boolean
+        Try
+            Dim x = File.GetAccessControl(subfolder1)
+        Catch ex As Exception
+            'Console.WriteLine($"Access failed for {subfolder1}.")
+            Return True ' skip if it's a system folder
+        End Try
+        ' check if you actually have access
+        Try
+            Dim y = Directory.EnumerateFiles(subfolder1)
+        Catch ex As Exception
+            'Console.WriteLine($"Enumerate failed for {subfolder1}.")
+            Return True ' skip if it's a system folder
+        End Try
+        ' check skip list
+        ' these things throw exceptions when i try to access them
+        Dim listskiplist = New List(Of String)
+        listskiplist.Add("EBWebView\Default")
+        listskiplist.Add("UAdABhAGkAbABzAA")
+        listskiplist.Add("cff98207-7059-4440-aa9d-580bd8557786_ADAL")
+        listskiplist.Add("servicing\LCU\Package_for_RollupFix~31bf3856ad364e35~amd64~~19041.5011.1.13\amd64_microsoft-windows-a..g-whatsnew.appxmain_31bf3856ad364e35_10.0.19041.4355_none_ee89351905ec7ddf\f")
+        listskiplist.Add("Package_for_RollupFix")
+        For Each entry1 In listskiplist
+            If subfolder1.Contains(entry1) Then
+                'Console.WriteLine($"SkipList for {subfolder1}.")
+                Return True ' skip if it's on the list
+            End If
+        Next
+
+
+        Return False
+    End Function
+#End Region
+
+#Region "RemnantSimulation"
+    Private Sub RemnantSimulation()
+        Console.WriteLine("starting Remnant Simulation...")
+        Console.WriteLine(DateTime.Now)
+        Console.WriteLine("Importing Sheet Use Data...")
+        Dim tableSheetUsage As DataTable = ImportSheetUseData()
+        Const numruns As Integer = 5 ' how many runs are you going to do through each combo, to then be averaged
+        Dim listSheetUsages As List(Of DataTable) = GenerateListSheetUsages(tableSheetUsage, numruns)
+        Dim listsheetusageint As List(Of DataTable) = GenerateListSheetUsagesInt(listSheetUsages)
+        Console.WriteLine("Creating Remnant Size Table...")
+        Dim remnantsizetable As DataTable = CreateRemnantSizeTable()
+        Console.WriteLine("Clearing Output Table...")
+        countWriteLine = 0
+        Console.WriteLine(DateTime.Now)
+        Console.WriteLine("Running Remnant Simulations...")
+        For Each row1 As DataRow In remnantsizetable.Rows
+            ' we are going to run the simulation multiple times with randomized data
+            ' and store each temp result as an object() in a list. 
+            ' to be combined after completing all of the runs. taking the median. 
+            Dim ComboData As List(Of Object()) = New List(Of Object())
+            'Dim cursheetuseorder As DataTable = tableSheetUsage
+            For i As Integer = 0 To numruns - 1
+                ' run the simulation on the current order
+                RunRemnantSimulation(listSheetUsages(i), row1, listsheetusageint(i))
+                ' Package row
+                Dim values As Object() = {
+                    countWriteLine, gk1l, gk1w, gk2l, gk2w, gk3l, gk3w, gk4l, gk4w,
+                    fullsheetsused, gcounts(1), gcounts(2), gcounts(3), gcounts(4),
+                    maxremsstored(1), maxremsstored(2), maxremsstored(3), maxremsstored(4),
+                    actualremsused(1), actualremsused(2), actualremsused(3), actualremsused(4),
+                    idealremsused(1), idealremsused(2), idealremsused(3), idealremsused(4)
+                }
+                ' add the result row to the list
+                ComboData.Add(values)
+                ' randomize the order for the next sim
+                'cursheetuseorder = RandomizeRows(tableSheetUsage, i)
+            Next
+            ' combine results
+            Dim combo_repr_values As Object() = GetReprValues(ComboData, "mean")
+
+
+            ' TODO: collect and output data
+            WriteLineToExcel(combo_repr_values)
+        Next
+
+        Console.WriteLine(DateTime.Now)
+        Dim pause As Integer = 0
+    End Sub
+
+    ''' <summary>
+    ''' 
+    ''' </summary>
+    ''' <returns></returns>
+    Private Function GenerateListSheetUsages(tableSheetUsage As DataTable, numruns As Integer) As List(Of DataTable)
+        Dim ret As List(Of DataTable) = New List(Of DataTable)
+        Dim cur As DataTable = tableSheetUsage
+        For i As Integer = 0 To numruns - 1
+            ret.Add(cur)
+            cur = RandomizeRows(tableSheetUsage, i)
+        Next
+        Return ret
+    End Function
+
+    Private Function GenerateListSheetUsagesInt(listSheetUsages As List(Of DataTable)) As List(Of DataTable)
+        Dim ret As List(Of DataTable) = New List(Of DataTable)
+        For Each tablesheetusage In listSheetUsages
+            Dim tablexusedyusedint As DataTable = CreateXusedYusedIntTable(tablesheetusage)
+            ret.Add(tablexusedyusedint)
+        Next
+        Return ret
+
+    End Function
+
+    Private Function GetReprValues(ComboData As List(Of Object()), repr_by As String) As Object()
+        Dim result(ComboData(0).Length - 1) As Object
+        For i As Integer = 0 To ComboData(0).Length - 1
+            Dim values As New List(Of Decimal)
+            For Each row As Object() In ComboData
+                values.Add(CDec(row(i)))
+            Next
+            Select Case repr_by.ToLower()
+                Case "median"
+                    values.Sort()
+                    Dim middle As Integer = values.Count \ 2
+                    If values.Count Mod 2 = 0 Then
+                        result(i) = (values(middle - 1) + values(middle)) / 2D
+                    Else
+                        result(i) = values(middle)
+                    End If
+                Case "mean"
+                    Dim total As Decimal = 0D
+                    For Each value As Decimal In values
+                        total += value
+                    Next
+                    result(i) = total / values.Count
+                Case Else
+                    Throw New ArgumentException("repr_by must be ""median"" or ""mean"".")
+            End Select
+        Next
+        Return result
+    End Function
+
+
+    ' constants
+    Dim fsl As Decimal = 120.0 ' full sheet length
+    Dim fsw As Decimal = 60.0 ' full sheet width
+    Dim buffer As Decimal = 0.5 ' assignment buffer
+
+    ' globals
+    ' remnant sizes
+    Dim gk1w As Decimal
+    Dim gk1l As Decimal
+    Dim gk2w As Decimal
+    Dim gk2l As Decimal
+    Dim gk3w As Decimal
+    Dim gk3l As Decimal
+    Dim gk4w As Decimal
+    Dim gk4l As Decimal
+    Dim gRemSizesList As List(Of Integer)
+
+    ' remnant counts
+    Dim gk1c As Integer
+    Dim gk2c As Integer
+    Dim gk3c As Integer
+    Dim gk4c As Integer
+    Dim gcounts As List(Of Integer) ' 
+
+    ' order smallest to largest
+    Dim orderrems As Integer()
+
+    ' counts
+    Dim fullsheetsused As Integer
+    Dim idealremsused As List(Of Integer)
+    Dim actualremsused As List(Of Integer)
+    Dim maxremsstored As List(Of Integer)
+
+    ''' <summary>
+    ''' this function takes the remnant sizes and simulates a 2 year sample of what would happen with the sheets and remnants
+    ''' </summary>
+    ''' <param name="tableSheetUsage"></param>
+    ''' <param name="remnantsizes"></param>
+    ''' <returns></returns>
+    Private Function RunRemnantSimulation(tableSheetUsage As DataTable, remnantsizes As DataRow, tablexusedyusedint As DataTable)
+        ' set the remnant sizes
+        gk1w = remnantsizes(0)
+        gk1l = remnantsizes(1)
+        gk2w = remnantsizes(2)
+        gk2l = remnantsizes(3)
+        gk3w = remnantsizes(4)
+        gk3l = remnantsizes(5)
+        gk4w = remnantsizes(6)
+        gk4l = remnantsizes(7)
+        gRemSizesList = New List(Of Integer)
+        gRemSizesList.Add(gk1w)
+        gRemSizesList.Add(gk1l)
+        gRemSizesList.Add(gk2w)
+        gRemSizesList.Add(gk2l)
+        gRemSizesList.Add(gk3w)
+        gRemSizesList.Add(gk3l)
+        gRemSizesList.Add(gk4w)
+        gRemSizesList.Add(gk4l)
+
+        ' set the remnant counts to 0 at the start of the sim
+        gk1c = 0
+        gk2c = 0
+        gk3c = 0
+        gk4c = 0
+        gcounts = New List(Of Integer)
+        gcounts.Add(-1) ' empty
+        gcounts.Add(0) ' k1
+        gcounts.Add(0) ' k2
+        gcounts.Add(0) ' k3
+        gcounts.Add(0) ' k4
+
+        fullsheetsused = 0
+        idealremsused = New List(Of Integer)({-1, 0, 0, 0, 0})
+        actualremsused = New List(Of Integer)({-1, 0, 0, 0, 0})
+        maxremsstored = New List(Of Integer)({-1, 0, 0, 0, 0})
+
+        ' order the remnants from smallest to largest
+        Dim k1area As Decimal = gk1w * gk1l
+        Dim k2area As Decimal = gk2w * gk2l
+        Dim k3area As Decimal = gk3w * gk3l
+        Dim k4area As Decimal = gk4w * gk4l
+        orderrems = SortIndices2(k1area, k2area, k3area, k4area, gk1l, gk2l, gk3l, gk4l)
+
+        ' generate the table of xused/yused that is ceilinged to integer, strictly for checking for remnant creation
+        'Dim tablexusedyusedint As DataTable = CreateXusedYusedIntTable(tableSheetUsage)
+
+        For i As Integer = 0 To tableSheetUsage.Rows.Count - 1
+            Dim isheetxused As Integer = tablexusedyusedint.Rows(i)!isheetxused
+            Dim isheetyused As Integer = tablexusedyusedint.Rows(i)!isheetyused
+            Dim thisrow As DataRow = tableSheetUsage.Rows(i)
+            SimulateSheetRun(thisrow, isheetxused, isheetyused)
+        Next
+
+
+        'For Each sheetuse As DataRow In tableSheetUsage.Rows
+        '    SimulateSheetRun(sheetuse)
+        'Next
+
+
+
+    End Function
+
+    Private Function CreateXusedYusedIntTable(tableSheetUsage As DataTable) As DataTable
+        Dim result As DataTable = New DataTable
+
+        result.Columns.Add("isheetxused", GetType(Integer))
+        result.Columns.Add("isheetyused", GetType(Integer))
+
+        For Each row As DataRow In tableSheetUsage.Rows
+
+            Dim x As Integer = CInt(Math.Ceiling(CDec(row("SheetXUsed"))))
+            Dim y As Integer = CInt(Math.Ceiling(CDec(row("SheetYUsed"))))
+
+            result.Rows.Add(x, y)
+
+        Next
+
+        Return result
+
+    End Function
+
+    Public Function SortIndices(k1a As Decimal, k2a As Decimal, k3a As Decimal, k4a As Decimal) As Integer()
+
+        Dim values() As Decimal = {k1a, k2a, k3a, k4a}
+        Dim indices() As Integer = {1, 2, 3, 4}
+
+        Array.Sort(values, indices)
+
+        Return indices
+
+    End Function
+
+    ''' <summary>
+    ''' this function takes in an a value and a b value for each remnant.
+    ''' the a value is area
+    ''' the b value is length (x axis)
+    ''' this sorts the remnants smallest to largest, by area, with the tiebreaker being the remnant that is shortest in the x axis. 
+    ''' this is used to determine which usage to prioritize, and the flip is which creation to prioritize. 
+    ''' </summary>
+    ''' <param name="k1a"></param>
+    ''' <param name="k2a"></param>
+    ''' <param name="k3a"></param>
+    ''' <param name="k4a"></param>
+    ''' <param name="k1b"></param>
+    ''' <param name="k2b"></param>
+    ''' <param name="k3b"></param>
+    ''' <param name="k4b"></param>
+    ''' <returns></returns>
+    Public Function SortIndices2(k1a As Decimal, k2a As Decimal, k3a As Decimal, k4a As Decimal, k1b As Decimal, k2b As Decimal, k3b As Decimal, k4b As Decimal) As Integer()
+
+        Dim a() As Decimal = {k1a, k2a, k3a, k4a}
+        Dim b() As Decimal = {k1b, k2b, k3b, k4b}
+        Dim indices() As Integer = {1, 2, 3, 4}
+
+        Array.Sort(indices, Function(x, y)
+                                Dim result As Integer = a(x - 1).CompareTo(a(y - 1))
+
+                                If result = 0 Then
+                                    result = b(x - 1).CompareTo(b(y - 1))
+                                End If
+
+                                Return result
+                            End Function)
+
+        Return indices
+
+    End Function
+
+    Private Function SimulateSheetRun(sheetuse As DataRow, isheetxused As Integer, isheetyused As Integer)
+        Dim xused As Decimal = sheetuse(5)
+        Dim yused As Decimal = sheetuse(6)
+        Dim ixused As Integer = isheetxused
+        Dim iyused As Integer = isheetyused
+
+        ' set sheet size and sheet size rem
+        Dim sheetx As Decimal = fsl
+        Dim sheety As Decimal = fsw
+
+        ' check for sheet use
+        ' check for ideal sheet use
+        ' check for k1, then k4, then k2, then k3
+        ' check first option
+        Dim idealchoice As Integer = -1 ' what is the ideal remnant usage choice if all remnant bins are not empty
+        Dim actualchoice As Integer = -1 ' what is the best remnant it could choose based on current stock
+        For Each remchoice As Integer In orderrems
+            Dim widththisrem As Decimal = gRemSizesList((remchoice - 1) * 2)
+            Dim lengththisrem As Decimal = gRemSizesList((remchoice - 1) * 2 + 1)
+            ' check if the batch can fit on this first remnant
+            Dim canfit As Boolean = CanFitUsage(xused, yused, widththisrem, lengththisrem, buffer)
+            If canfit Then
+                If idealchoice = -1 Then
+                    idealchoice = remchoice
+                    idealremsused(idealchoice) = idealremsused(idealchoice) + 1
+                End If
+                If gcounts(remchoice) > 0 Then
+                    'choose this for simulation
+                    actualchoice = remchoice
+                    actualremsused(actualchoice) = actualremsused(actualchoice) + 1
+                    gcounts(remchoice) = gcounts(remchoice) - 1
+                    sheetx = lengththisrem
+                    sheety = widththisrem
+                    Exit For ' stop checking if youve found an actual match
+                End If
+            End If
+        Next
+        If actualchoice = -1 Then
+            fullsheetsused = fullsheetsused + 1
+        End If
+
+
+        ' now check for creation
+        Dim cursheetxrem As Integer = sheetx
+        Dim cursheetyrem As Integer = sheety
+        ' start with the biggest remnants
+        For i As Integer = orderrems.Length - 1 To 0 Step -1
+            Dim remchoice As Integer = orderrems(i)
+            ' Dim widththisrem As Decimal = gRemSizesList((remchoice - 1) * 2)
+            ' Dim iwidththisrem As Integer = CInt(widththisrem)
+            Dim iwidththisrem As Integer = gRemSizesList((remchoice - 1) * 2)
+            ' Dim lengththisrem As Decimal = gRemSizesList((remchoice - 1) * 2 + 1)
+            ' Dim ilengththisrem As Integer = CInt(lengththisrem)
+            Dim ilengththisrem As Integer = gRemSizesList((remchoice - 1) * 2 + 1)
+            ' for this remnant, start at x120 and work your way back. see if you can create any remnants off the end of the sheetusedx
+            Dim xspace As Integer = cursheetxrem - ixused
+            Dim numremsx As Integer = xspace \ ilengththisrem ' integer division
+            Dim numremsy As Integer = cursheetyrem \ iwidththisrem ' integer division
+            Dim numremscreated = numremsx * numremsy
+            If numremscreated > 0 Then
+                ' create the remnants
+                gcounts(remchoice) = gcounts(remchoice) + numremscreated
+                cursheetxrem = cursheetxrem - ilengththisrem * numremsx
+                ' update maxes
+                If gcounts(remchoice) > maxremsstored(remchoice) Then
+                    maxremsstored(remchoice) = gcounts(remchoice)
+                End If
+            End If
+            ' next, see if there is space to create this remnant along the y48 axis
+            Dim yspace As Integer = cursheetyrem - iyused
+            Dim numremsy2 As Integer = yspace \ iwidththisrem ' integer division
+            Dim numremsx2 As Integer = cursheetxrem \ ilengththisrem ' integer division
+            Dim numremscreated2 = numremsx2 * numremsy2
+            If numremscreated2 > 0 Then
+                ' create the remnants
+                gcounts(remchoice) = gcounts(remchoice) + numremscreated2
+                cursheetyrem = cursheetyrem - iwidththisrem * numremsy2
+                ' update maxes
+                If gcounts(remchoice) > maxremsstored(remchoice) Then
+                    maxremsstored(remchoice) = gcounts(remchoice)
+                End If
+            End If
+
+            ' check sideways remnant creation w/ largest remnant
+            Const sidewayscreationon = True
+            If sidewayscreationon Then
+                ' start at x120 and work your way back
+                Dim xspace3 As Integer = cursheetxrem - ixused
+                Dim numremsx3 As Integer = xspace3 \ iwidththisrem ' integer division
+                Dim numremsy3 As Integer = cursheetyrem \ ilengththisrem ' integer division
+                Dim numremscreated3 = numremsx3 * numremsy3
+                If numremscreated3 > 0 Then
+                    ' create the remnants
+                    gcounts(remchoice) = gcounts(remchoice) + numremscreated3
+                    cursheetxrem = cursheetxrem - iwidththisrem * numremsx3
+                    ' update maxes
+                    If gcounts(remchoice) > maxremsstored(remchoice) Then
+                        maxremsstored(remchoice) = gcounts(remchoice)
+                    End If
+                End If
+                ' next, see if there is space to create this remnant along the y48 axis
+                Dim yspace4 As Integer = cursheetyrem - iyused
+                Dim numremsy4 As Integer = yspace4 \ ilengththisrem ' integer division
+                Dim numremsx4 As Integer = cursheetxrem \ iwidththisrem ' integer division
+                Dim numremscreated4 = numremsx4 * numremsy4
+                If numremscreated4 > 0 Then
+                    ' create the remnants
+                    gcounts(remchoice) = gcounts(remchoice) + numremscreated4
+                    cursheetyrem = cursheetyrem - ilengththisrem * numremsy4
+                    ' update maxes
+                    If gcounts(remchoice) > maxremsstored(remchoice) Then
+                        maxremsstored(remchoice) = gcounts(remchoice)
+                    End If
+                End If
+            End If
+
+
+        Next
+
+
+
+
+    End Function
+
+    ''' <summary>
+    ''' decides whether the current batch can fit on a remnant
+    ''' </summary>
+    ''' <param name="xused"></param>
+    ''' <param name="yused"></param>
+    ''' <param name="widthrem"></param>
+    ''' <param name="lengthrem"></param>
+    ''' <param name="buffer"></param>
+    ''' <returns></returns>
+    Private Function CanFitUsage(xused As Decimal, yused As Decimal, widthrem As Decimal, lengthrem As Decimal, buffer As Decimal) As Boolean
+        If lengthrem = fsl Then ' if it is a whole length remnant
+            Dim ret = True ' for this axis
+        Else
+            If xused + buffer > lengthrem Then
+                Return False
+            End If
+        End If
+
+        If widthrem = fsw Then ' if it is a full width remnant
+            Dim ret = True ' for this axis
+        Else
+            If yused + buffer > widthrem Then
+                Return False
+            End If
+        End If
+
+        Return True
+    End Function
+
+    Private Sub WriteLineToExcel()
+
+        Dim fullfilepath As String = "C:\Users\cbaumgartner\Documents\remnant_sim_results.csv"
+
+        If countWriteLine = 0 Then
+            writeResultHeader(fullfilepath)
+        End If
+
+        ' Package row
+        Dim values As Object() = {
+            countWriteLine, gk1l, gk1w, gk2l, gk2w, gk3l, gk3w, gk4l, gk4w,
+            fullsheetsused, gcounts(1), gcounts(2), gcounts(3), gcounts(4),
+            maxremsstored(1), maxremsstored(2), maxremsstored(3), maxremsstored(4),
+            actualremsused(1), actualremsused(2), actualremsused(3), actualremsused(4),
+            idealremsused(1), idealremsused(2), idealremsused(3), idealremsused(4)
+        }
+        AppendRow(fullfilepath, values)
+        countWriteLine = countWriteLine + 1
+    End Sub
+
+    Private Sub WriteLineToExcel(values As Object())
+
+        Dim fullfilepath As String = "C:\Users\cbaumgartner\Documents\remnant_sim_results.csv"
+
+        If countWriteLine = 0 Then
+            writeResultHeader(fullfilepath)
+        End If
+
+        AppendRow(fullfilepath, values)
+        countWriteLine = countWriteLine + 1
+    End Sub
+
+    Dim countWriteLine As Integer
+
+    Private Sub writeResultHeader(fullfilepath As String)
+        ' check if there are results there
+        If File.Exists(fullfilepath) Then
+            File.Delete(fullfilepath)
+        End If
+        Using writer As New StreamWriter(fullfilepath, True)
+            writer.Write("CountWriteLine")
+            writer.Write(",")
+            writer.Write("K1L")
+            writer.Write(",")
+            writer.Write("K1W")
+            writer.Write(",")
+            writer.Write("K2L")
+            writer.Write(",")
+            writer.Write("K2W")
+            writer.Write(",")
+            writer.Write("K3L")
+            writer.Write(",")
+            writer.Write("K3W")
+            writer.Write(",")
+            writer.Write("K4L")
+            writer.Write(",")
+            writer.Write("K4W")
+            writer.Write(",")
+            writer.Write("Num Fullsheets Used")
+            writer.Write(",")
+            writer.Write("End Inv K1")
+            writer.Write(",")
+            writer.Write("End Inv K2")
+            writer.Write(",")
+            writer.Write("End Inv K3")
+            writer.Write(",")
+            writer.Write("End Inv K4")
+            writer.Write(",")
+            writer.Write("Max Inv K1")
+            writer.Write(",")
+            writer.Write("Max Inv K2")
+            writer.Write(",")
+            writer.Write("Max Inv K3")
+            writer.Write(",")
+            writer.Write("Max Inv K4")
+            writer.Write(",")
+            writer.Write("Actual Used K1")
+            writer.Write(",")
+            writer.Write("Actual Used K2")
+            writer.Write(",")
+            writer.Write("Actual Used K3")
+            writer.Write(",")
+            writer.Write("Actual Used K4")
+            writer.Write(",")
+            writer.Write("Ideal Used K1")
+            writer.Write(",")
+            writer.Write("Ideal Used K2")
+            writer.Write(",")
+            writer.Write("Ideal Used K3")
+            writer.Write(",")
+            writer.Write("Ideal Used K4")
+
+            writer.WriteLine()
+        End Using
+    End Sub
+
+    ''' <summary>
+    ''' actually write (append) the line of values to the csv output
+    ''' </summary>
+    ''' <param name="filePath"></param>
+    ''' <param name="values"></param>
+    Public Sub AppendRow(filePath As String, values() As Object)
+        Using writer As New StreamWriter(filePath, True)
+            For i As Integer = 0 To values.Length - 1
+                If i > 0 Then
+                    writer.Write(",")
+                End If
+                writer.Write(values(i).ToString())
+            Next
+            writer.WriteLine()
+        End Using
+    End Sub
+
+    Private Function ImportSheetUseData() As DataTable
+        Dim data1 As DataTable = ImportExcelData("C:\Users\cbaumgartner\documents\sheetusage0370blksmt.csv")
+        Return data1
+    End Function
+
+    Private Function CreateRemnantSizeTable() As DataTable
+        ' columns
+        ' k1W - k1L - k2W - k2L - k3W - k3L - k4W - k4L
+        Dim table As New DataTable()
+        table.Columns.Add("K1Width", GetType(Decimal))
+        table.Columns.Add("K1Length", GetType(Decimal))
+        table.Columns.Add("K2Width", GetType(Decimal))
+        table.Columns.Add("K2Length", GetType(Decimal))
+        table.Columns.Add("K3Width", GetType(Decimal))
+        table.Columns.Add("K3Length", GetType(Decimal))
+        table.Columns.Add("K4Width", GetType(Decimal))
+        table.Columns.Add("K4Length", GetType(Decimal))
+
+        ' set specs
+        ' k3 is always 120x24
+        ' k2 and k4 are always 48 wide
+        ' k1 is always 24 wide
+        ' k1, k2, k4 length are every combination of integers from 1 to 119
+
+        ' Generate every combination of k1L, k2L, and k4L
+        For k1L As Integer = 30 To 50
+            For k1w As Integer = 60 To 60
+                For k2L As Integer = 50 To 73
+                    For k3w As Integer = 14 To 30 Step 2
+                        For k4L As Integer = 60 To 100
+
+                            Dim row As DataRow = table.NewRow()
+
+                            row("K1Width") = k1w
+                            row("K1Length") = k1L
+
+                            row("K2Width") = 60
+                            row("K2Length") = k2L
+
+                            row("K3Width") = k3w
+                            row("K3Length") = 120
+
+                            row("K4Width") = 60
+                            row("K4Length") = k4L
+
+                            table.Rows.Add(row)
+
+                        Next
+                    Next
+                Next
+            Next
+
+        Next
+        Return table
+
+        'For k1L As Integer = 1 To 119
+        '    For k2L As Integer = 1 To 119
+        '        For k4L As Integer = 1 To 119
+    End Function
+
+    Public Function ImportExcelData(filePath As String) As DataTable
+
+        Dim table As New DataTable()
+
+        table.Columns.Add("BatchNumber", GetType(Integer))
+        table.Columns.Add("Material", GetType(String))
+        table.Columns.Add("Thickness", GetType(Integer))
+        table.Columns.Add("Plant", GetType(Integer))
+        table.Columns.Add("SheetNumber", GetType(Integer))
+        table.Columns.Add("SheetXUsed", GetType(Decimal))
+        table.Columns.Add("SheetYUsed", GetType(Decimal))
+
+        Using reader As New StreamReader(filePath)
+
+            ' Skip header row
+            reader.ReadLine()
+
+            While Not reader.EndOfStream
+
+                Dim line As String = reader.ReadLine()
+                Dim values() As String = line.Split(","c)
+
+                Dim row As DataRow = table.NewRow()
+
+                row("BatchNumber") = Integer.Parse(values(0))
+                row("Material") = values(1)
+                row("Thickness") = Integer.Parse(values(2))
+                row("Plant") = Integer.Parse(values(3))
+                row("SheetNumber") = Integer.Parse(values(4))
+                row("SheetXUsed") = Decimal.Parse(values(5))
+                row("SheetYUsed") = Decimal.Parse(values(6))
+
+                table.Rows.Add(row)
+
+            End While
+
+        End Using
+
+        Return table
+
+    End Function
+
+    Private Function RandomizeSheetOrder(table1 As DataTable)
+        Const seed1 As Integer = 12345
+        Dim table2 As DataTable = RandomizeRows(table1, seed1)
+        Return table2
+    End Function
+
+    Public Function RandomizeRows(table As DataTable, seed As Integer) As DataTable
+
+        Dim random As New Random(seed)
+        Dim shuffled As DataTable = table.Clone()
+
+        Dim rows As New List(Of DataRow)(table.Rows.Cast(Of DataRow)())
+
+        ' Fisher-Yates shuffle
+        For i As Integer = rows.Count - 1 To 1 Step -1
+            Dim j As Integer = random.Next(i + 1)
+
+            Dim temp As DataRow = rows(i)
+            rows(i) = rows(j)
+            rows(j) = temp
+        Next
+
+        ' Add rows in randomized order
+        For Each row As DataRow In rows
+            shuffled.ImportRow(row)
+        Next
+
+        Return shuffled
+
+    End Function
+#End Region
+
+#Region "DivisionSpeedTest"
+    Private Sub DivisionSpeedTest()
+        Dim dividend As Decimal = 36.789
+        Dim cursheetxrem As Decimal = dividend
+        Dim numiter As Integer = 100000000
+
+        Console.WriteLine("Junk")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 = CInt(Math.Floor(cursheetxrem)) \ i
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+
+        Console.WriteLine("Floor")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 = CInt(Math.Floor(cursheetxrem)) \ i
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Truncate")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ i
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Truncate Long double")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim id As Double = i
+            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ id
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Truncate Long double cint")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim id As Double = i
+            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ CInt(id)
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Integer Division")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 = cursheetxrem \ i
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Dec Div Plus Math Truncate")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 = CInt(Math.Truncate(cursheetxrem / CDec(i)))
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+        Console.WriteLine("Dec Div Plus Math Truncate to integer")
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+        For i As Integer = 1 To numiter
+            Dim val1 As Integer = CInt(Math.Truncate(cursheetxrem / CDec(i)))
+        Next
+        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
+
+
+    End Sub
+#End Region
+
+
+
+
+#Region "Commented out code"
+    ' all the code that i couldnt compile because of missing references. will delete later probably.
 
     '#Region "Gather Stored Procedures"
     '    Private Sub GatherStoredProcedures()
@@ -507,96 +2173,6 @@ Module Module1
     '    End Function
     '#End Region
 
-#Region "Sigmanest GRYSMT"
-    Private Sub FindSigmanestBLKSMT()
-        Const rootfolder = "\\upfnasigma1\SNDATA\"
-        Const texttofind = "GRNTXT"
-        Dim skipfolders = {".git", "EngineeringSource", "eReport", "NC", "PARTS", "WOL", "PartSaveOutput", "WS", "Reports", "Reports90"}
-        Dim listskipfullfolders As List(Of String) = New List(Of String)()
-        For Each subf In skipfolders
-            Dim fullskipfolder = Path.Combine(rootfolder, subf)
-            listskipfullfolders.Add(fullskipfolder)
-        Next
-        FindSigmanestBLKSMTRecursive(rootfolder, texttofind, listskipfullfolders)
-    End Sub
-
-    Private Sub FindSigmanestBLKSMTRecursive(curfolder As String, texttofind As String, listskipfullfolders As List(Of String))
-        If listskipfullfolders.Contains(curfolder) Then
-            Return
-        End If
-        Console.WriteLine("Searching " + curfolder)
-        ' check the files
-        Dim listfiles = Directory.GetFiles(curfolder)
-        For Each file1 In listfiles
-            SearchFileForText(file1, texttofind)
-        Next
-        ' check the subfolders
-        Dim listsubfolders = Directory.GetDirectories(curfolder)
-        For Each subf1 In listsubfolders
-            FindSigmanestBLKSMTRecursive(subf1, texttofind, listskipfullfolders)
-        Next
-
-    End Sub
-
-    Private Sub SearchFileForText(fullfilename As String, text As String)
-        Try
-            Dim entirefiletext As String = File.ReadAllText(fullfilename)
-            Dim upperentirefiletext = entirefiletext.ToUpper()
-            If upperentirefiletext.Contains(text) Then
-                Console.WriteLine(fullfilename)
-            End If
-        Catch ex As Exception
-            Console.WriteLine(ex.Message)
-        End Try
-    End Sub
-#End Region
-
-#Region "Tim Thing"
-    Private Sub TimThingAddQuoteAndComma()
-        Dim srcfile As String = "C:\Users\cbaumgartner\Documents\tim order numbers.txt"
-        Dim resultfile As String = "C:\Users\cbaumgartner\Documents\timordernumbersformatted.txt"
-        File.WriteAllText(resultfile, "")
-        Dim enum1 As IEnumerable(Of String) = File.ReadLines(srcfile)
-        For Each line1 As String In enum1
-            If line1.Trim() = "" Then
-                Continue For
-            End If
-            Dim trimmedline As String = line1.Substring(4)
-            Dim formattedline As String = String.Format("('{0}'), {1}", trimmedline, vbCrLf)
-            File.AppendAllText(resultfile, formattedline)
-        Next
-    End Sub
-#End Region
-
-#Region "String Formattings"
-    Private Sub TestStringFormattings()
-        Dim number1 As Decimal = -0.000034
-        Dim stringrep1 As String = number1.ToString("#.####")
-        Dim stringrep2 As String = String.Format("{0:F4}", number1)
-        Console.WriteLine(stringrep1)
-
-        Console.WriteLine(stringrep2)
-    End Sub
-
-    Private Sub TestStringFormatting()
-        Dim testdouble As Double = 42.355
-        Dim teststring As String = String.Format("dkjsbf X{0:F4} Y0", testdouble)
-        Console.WriteLine(teststring)
-        Console.WriteLine()
-        Dim text As String = GenerateSinglePassCropText(60.26, 120.26, 1, 70, -1)
-        Console.Write(text)
-        Dim x = 0
-    End Sub
-
-    Private Sub TestStringFormatting2()
-        Dim testint As Integer = 12
-        Dim teststring As String = String.Format("dkjsbf X{0:0000} Y0", testint)
-        Console.WriteLine(teststring)
-        Console.WriteLine()
-        Dim x = 0
-    End Sub
-#End Region
-
     '    ''' <summary>
     '    ''' in this method, specify a query that returns info2 columns from the database. 
     '    ''' this method then gets that data and puts it into profilepoints_x.csv files.
@@ -899,246 +2475,6 @@ Module Module1
 
     '#End Region
 
-#Region "search folder for file"
-    Private Sub searchFolderForFilename()
-        Dim keywords As String() = {"tool", "setup"}
-        Dim root As String = "\\thermwi05\d$\"
-        'Dim root As String = "C:\Machining\"
-        Console.WriteLine(String.Format("Searching {0} for {1}... Starting...", root, displayStringArray(keywords)))
-        searchFolderRecur(root, keywords)
-    End Sub
-
-    ' searches this folder for matches, then recursively searches subfolders
-    Private Sub searchFolderRecur(folderfullpath As String, keywords As String())
-        'Console.WriteLine(String.Format("Searching {0} for {1}...", folderfullpath, displayStringArray(keywords)))
-        'check for a match
-        Dim listfiles As String() = {}
-        Try
-            listfiles = IO.Directory.GetFiles(folderfullpath)
-        Catch ex As Exception
-            'Console.WriteLine(ex.Message)
-            Return
-        End Try
-
-        For Each filename As String In listfiles
-            For Each keyword As String In keywords
-                If Not filename.ToUpper.Contains(keyword.ToUpper) Then
-                    GoTo Skipper
-                End If
-            Next
-            Console.WriteLine(String.Format("Match Found: {0}", filename))
-Skipper:
-        Next
-        Dim listfolders As String() = IO.Directory.GetDirectories(folderfullpath)
-        For Each subdir As String In listfolders
-            searchFolderRecur(subdir, keywords)
-        Next
-
-    End Sub
-
-    Private Function displayStringArray(stringarray As String()) As String
-        Dim strbuild As StringBuilder = New StringBuilder("")
-        strbuild.Append("[")
-        For Each str As String In stringarray
-            strbuild.Append(str)
-            strbuild.Append(";")
-        Next
-        strbuild.Append("]")
-        Return strbuild.ToString
-    End Function
-#End Region
-
-#Region "copy file to share drive"
-    Private Sub copyFileToShare()
-        Dim origpath = "C:\Users\cbaumgartner\Documents\"
-        Dim filename = "transferAcumaticaPriceDataToBasePrice.txt"
-        Dim newpath = "\\WI-KSCHWEITZER1\c$\Temp\"
-        CopyFileToDest2(newpath, filename, origpath)
-
-        Console.ReadKey()
-
-    End Sub
-
-    Private Function CopyFileToDest(path As String, file As String, temppath As String) As Boolean
-        Try
-            Dim sourcefilename = String.Format("{0}{1}", temppath, file)
-            Dim destfilename = String.Format("{0}{1}", path, file)
-            IO.File.Copy(sourcefilename, destfilename, True)
-            Console.WriteLine(String.Format("File successfully copied from {0} to {1}", temppath, path))
-            Return True
-        Catch ex As Exception
-            Console.WriteLine(String.Format("File copy from {0} to {1} failed: {2}", temppath, path, ex.Message))
-            Return False
-        End Try
-    End Function
-
-    Private Function CopyFileToDest2(path As String, file As String, temppath As String) As Boolean
-        Try
-
-            Dim sourcefilename = String.Format("{0}{1}", temppath, file)
-            Dim destfilename = String.Format("{0}{1}", path, file)
-
-            Dim fiCADVault As New IO.FileInfo(sourcefilename)
-            If fiCADVault.Exists Then
-                fiCADVault.CopyTo(destfilename, True)
-            End If
-            Console.WriteLine(String.Format("File successfully copied from {0} to {1}", temppath, path))
-            Return True
-
-        Catch ex As Exception
-            Console.WriteLine(String.Format("File copy from {0} to {1} failed: {2}", temppath, path, ex.Message))
-            Return False
-        End Try
-
-    End Function
-
-#End Region
-
-#Region "get lot nos"
-    Private Sub GetLotNos()
-        GetLotNosToExcel("and sitecd = 30", "and shippeddate > '01-01-2021'")
-    End Sub
-
-    ' get all the plastic lot numbers for all the jobs that are 
-    Private Sub GetLotNosToExcel(sPlantClause As String, sDateClause As String) ' enter these as where clauses
-        Using conn As New SqlConnection(My.Settings.connTT)
-            conn.Open()
-            Dim sSql As String = ""
-            ' get the first set of data
-            Dim sSqlBuild As StringBuilder = New StringBuilder("")
-            sSqlBuild.Append("select a.jobnbr, a.sitecd, a.baccountid, a.descr, a.[status], a.shippeddate, a.prodareaid, b.AcctName, p.[Description] as prodarea")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("FROM [upfacusql].[AcumaticaDB].[dbo].[upfviewAcuJobs] a")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("left join [upfacusql].[AcumaticaDB].[dbo].[BAccount] b on b.BAccountID = a.BAccountID and b.CompanyID = 3")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("left join [UPFSQL1].[TankTrak].[dbo].[tblSlotListProdGroups] p on a.prodareaid = p.id")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("where a.status = 'C'")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("and p.[Description] <> 'SmallItems'")
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.AppendFormat("{0} {1}", sPlantClause, sDateClause)
-            sSqlBuild.Append(vbCrLf)
-            sSqlBuild.Append("order by shippeddate desc")
-            sSql = sSqlBuild.ToString
-            Dim result As New DataTable
-            Using cmd As New SqlCommand(sSql, conn)
-                cmd.CommandType = CommandType.Text
-                Using dataAdaptor As New SqlDataAdapter(cmd)
-                    dataAdaptor.Fill(result)
-                End Using
-            End Using
-
-            ' write header in excel
-            Dim filename = "JRLotNumbersByJobnbr.csv"
-            Dim filepath = "C:\Users\cbaumgartner\Documents\"
-            Dim headertext = "Job Number,Description,Company,ShippedDate,ProdArea,FirstCutDate,Lot Numbers...," & vbCrLf
-            My.Computer.FileSystem.WriteAllText(filepath & filename, headertext, False)
-
-            ' get the second set of data for each row in the first set
-            For Each r In result.Rows
-                Dim jobnbr As String = r!jobnbr
-                Dim descr As String = r!descr
-                Dim company As String = r!AcctName
-                Dim shippedstring As String = r!shippeddate
-                Dim shippeddate = ParseDateString(shippedstring)
-                Dim ProdArea As String = r!prodarea
-
-                ' get the first cut date
-                sSqlBuild = New StringBuilder("")
-                sSqlBuild.Append("Select min(c.logtimestamp) As firstcuttime")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("From [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] d")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("Left Join [UPFSQL1].[TankTrak].[dbo].[tblCAMLotNo] c on c.batchid = d.batchno")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("where d.description like '")
-                sSqlBuild.Append(jobnbr)
-                sSqlBuild.Append("' + '[_]%'")
-                sSql = sSqlBuild.ToString
-                Dim result2 As New DataTable
-                Using cmd As New SqlCommand(sSql, conn)
-                    cmd.CommandType = CommandType.Text
-                    Using dataAdaptor As New SqlDataAdapter(cmd)
-                        dataAdaptor.Fill(result2)
-                    End Using
-                End Using
-                Dim firstcutstring As String
-                If IsDBNull(result2.Rows(0)!firstcuttime) Then
-                    firstcutstring = ""
-                Else
-                    firstcutstring = result2.Rows(0)!firstcuttime
-                End If
-                Dim firstcutdate = ParseDateString(firstcutstring)
-
-                'write what we have so far
-                Dim sOut As String = String.Format("{0},{1},{2},{3},{4},{5},", ReplaceCommas(jobnbr), ReplaceCommas(descr), ReplaceCommas(company), ReplaceCommas(shippeddate), ReplaceCommas(ProdArea), ReplaceCommas(firstcutdate))
-                My.Computer.FileSystem.WriteAllText(filepath & filename, sOut, True)
-
-                'get all the lot numbers
-                sSqlBuild = New StringBuilder("")
-                sSqlBuild.Append("select d.batchno, d.description, c.batchid, c.programname, c.partno, c.LotNo, c.logtimestamp")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("from [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] d")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("left join [UPFSQL1].[TankTrak].[dbo].[tblCAMLotNo] c on c.batchid = d.batchno")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("where 1=1")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("and d.description like '")
-                sSqlBuild.Append(jobnbr)
-                sSqlBuild.Append("[_]%'")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("and not exists (select batchno from [UPFSQL2].[CAMministrator].[dbo].[tblBatchData] b2 where b2.timestamp > d.timestamp and d.description = b2.description)")
-                sSqlBuild.Append(vbCrLf)
-                sSqlBuild.Append("order by isnull(logtimestamp, '')")
-                sSql = sSqlBuild.ToString
-                Dim result3 As New DataTable
-                Using cmd As New SqlCommand(sSql, conn)
-                    cmd.CommandType = CommandType.Text
-                    Using dataAdaptor As New SqlDataAdapter(cmd)
-                        dataAdaptor.Fill(result3)
-                    End Using
-                End Using
-                For Each r2 In result3.Rows
-                    Dim sLotno As String
-                    'Try
-                    If IsDBNull(r2!LotNo) Then
-                        sLotno = ""
-                    Else
-                        sLotno = r2!LotNo
-                    End If
-                    'Catch ex As Exception
-                    '    sLotno = ""
-                    'End Try
-                    My.Computer.FileSystem.WriteAllText(filepath & filename, sLotno & ",", True)
-                Next
-                My.Computer.FileSystem.WriteAllText(filepath & filename, vbCrLf, True)
-            Next
-
-        End Using
-    End Sub
-
-    Private Function ParseDateString(firstcutstring) As String
-        If IsDBNull(firstcutstring) OrElse firstcutstring = "" Then
-            Return ""
-        End If
-        Dim firstcutdatetime As Date = Date.Parse(firstcutstring)
-        Dim firstcutyear = firstcutdatetime.Year
-        Dim firstcutmonth = firstcutdatetime.Month
-        Dim firstcutday = firstcutdatetime.Day
-        Dim firstcutdate = String.Format("{0}-{1}-{2}", firstcutyear, firstcutmonth, firstcutday)
-        Return firstcutdate
-    End Function
-
-    Private Function ReplaceCommas(inp As String) As String
-        Return inp.Replace(",", "-")
-    End Function
-#End Region
-
-
-
     '#Region "Remnants Insert Unused"
     '    Private Sub InsertRemnantsUnused()
     '        Dim start1 As Integer = 0
@@ -1174,63 +2510,6 @@ Skipper:
     '        Return ret
     '    End Function
     '#End Region
-
-#Region "generate single pass crop text"
-    Private Function GenerateSinglePassCropText(cursheetwidth As Double, cursheetlength As Double, cursheetthickness As Double, xcroploc As Double, ycroploc As Double) As String
-        Const cropFeedRate As Integer = 400
-        Const cropTool As Integer = 5
-        If xcroploc <> -1 And ycroploc <> -1 Then
-            Return "" ' error. don't write the crop cut
-        End If
-        Dim sBuild As StringBuilder = New StringBuilder("")
-        sBuild.Append(vbCrLf & vbCrLf & "(CROP CUT)" & vbCrLf)
-        Dim line As String = String.Format("[CALL ""TOOLCHTO.00{1}""]{0}", vbCrLf, cropTool)
-        sBuild.Append(line)
-        sBuild.Append("G90" & vbCrLf)
-        sBuild.Append("G90G00" & vbCrLf)
-        ' prevent single pass crop cuts for > 0.75
-        Dim cropdepth As Double = cursheetthickness
-        If cropdepth > 0.75 Then
-            cropdepth = 0.75
-            line = String.Format("[CROPZ=-{1:F4}]{0}", vbCrLf, cropdepth)
-            sBuild.Append(line)
-            sBuild.Append("G00 Z1" & vbCrLf)
-            If xcroploc <> 0 Then
-                line = String.Format("G00 X{1:F4} Y0{0}", vbCrLf, xcroploc)
-                sBuild.Append(line)
-                sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
-                line = String.Format("G01 X{1:F4} Y{2:F4}  F{3}.{4}{0}", vbCrLf, xcroploc, cursheetwidth + 0.5, cropFeedRate, cropTool)
-                sBuild.Append(line)
-            Else
-                line = String.Format("G00 X0 Y{1:F4}{0}", vbCrLf, ycroploc)
-                sBuild.Append(line)
-                sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
-                line = String.Format("G01 X{2:F4} Y{1:F4}  F{3}.{4}{0}", vbCrLf, ycroploc, cursheetlength + 0.5, cropFeedRate, cropTool)
-                sBuild.Append(line)
-            End If
-        End If
-        line = String.Format("[CROPZ=-{1:F4}]{0}", vbCrLf, cursheetthickness)
-        sBuild.Append(line)
-        sBuild.Append("G00 Z1" & vbCrLf)
-        If xcroploc <> 0 Then
-            line = String.Format("G00 X{1:F4} Y0{0}", vbCrLf, xcroploc)
-            sBuild.Append(line)
-            sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
-            line = String.Format("G01 X{1:F4} Y{2:F4}  F{3}.{4}{0}", vbCrLf, xcroploc, cursheetwidth + 0.5, cropFeedRate, cropTool)
-            sBuild.Append(line)
-        Else
-            line = String.Format("G00 X0 Y{1:F4}{0}", vbCrLf, ycroploc)
-            sBuild.Append(line)
-            sBuild.Append("G01 Z[CROPZ] F220.3" & vbCrLf)
-            line = String.Format("G01 X{2:F4} Y{1:F4}  F{3}.{4}{0}", vbCrLf, ycroploc, cursheetlength + 0.5, cropFeedRate, cropTool)
-            sBuild.Append(line)
-        End If
-        sBuild.Append("G00 Z1" & vbCrLf)
-        Dim ret As String = sBuild.ToString()
-        Return ret
-    End Function
-
-#End Region
 
     '#Region "Acumatica Insert HSO from Saleslogix"
     '    ''' <summary>
@@ -2826,408 +4105,11 @@ Skipper:
 
     '    End Sub
 
-    Private Function GetListOfBatchesFromQARows(result1 As DataTable) As List(Of Integer)
-        Dim listBatchesStale As List(Of Integer) = New List(Of Integer)
-        For Each row1 As DataRow In result1.Rows
-            Dim sHD As String = row1!helpingdata
-            Dim sBatches As String = sHD.Replace("AB By PartType: ", "")
-            Dim separator As Char() = {"="c, ";"c}
-            Dim sParts() As String = sBatches.Split(separator)
-            For i As Integer = 0 To sParts.Length - 1
-                If i Mod 2 = 1 Then ' only get the batches not the descriptions
-                    Dim s As String = sParts(i)
-                    Dim sBatch As String = s
-                    If sBatch.ToUpper.StartsWith("B") Then
-                        sBatch = sBatch.Substring(1)
-                    End If
-                    Dim temp As Integer
-                    If Integer.TryParse(sBatch, temp) Then
-                        listBatchesStale.Add(temp)
-                    End If
-                End If
-            Next
-        Next
-        Return listBatchesStale
-    End Function
-
-    Private Function CreateInStringFromBatches(listBatches As List(Of Integer)) As String
-        Dim sBuild As StringBuilder = New StringBuilder("")
-        sBuild.Append("(")
-        For i As Integer = 0 To listBatches.Count - 2
-            sBuild.AppendFormat("'{0}', ", listBatches(i))
-        Next
-        sBuild.AppendFormat("'{0}') ", listBatches(listBatches.Count - 1))
-        Dim sBatchstring As String = sBuild.ToString()
-        Return sBatchstring
-    End Function
-
-#Region "KeywordsChecker"
-
-    Private Sub KeywordsCheckerWrap()
-        Dim layername As String = "Covers Fab-MAT(BLKSMT) [PNAME-T3-C2]Kit1"
-        'Dim keywords As String = "(Kit1|Kit 1|Kit_1)&!(Kit10|Kit_10|Kit 10)"
-        Dim keywords As String = "covers % mat % ame"
-        Console.WriteLine(layername)
-        'Dim bret = DoesLayernameFitKeywords(layername, keywords)
-
-        layername = layername.ToUpper
-        keywords = keywords.ToUpper
-        Dim bret = DoesLayernameFitKeywordsPercent(layername, keywords)
-        Console.WriteLine(bret)
-    End Sub
-
-
-    ''' <summary>
-    ''' A recursive function that determines whether the given layer is a match for the given keywords
-    ''' </summary>
-    ''' <param name="layer">the layername to check</param>
-    ''' <param name="keywords">the keywords to match</param>
-    ''' <returns>true if it is a match, otherwise false</returns>
-    Private Function DoesLayernameFitKeywords(layer As String, keywords As String) As Boolean
-        ' example keywords string: (Kit1|Kit 1|Kit_1)&!(Kit10|Kit_10|Kit 10) which means any of the kit 1's but also not any of the kit 10's
-        ' this is a recursive function
-
-        ' debug
-        Console.WriteLine(keywords)
-
-        ' first, trim
-        Dim layer1 As String = layer.ToUpper().Trim()
-        Dim text As String = keywords.ToUpper().Trim()
-        ' see if there are logical operators present in the keywords
-        Dim bContainsSpecialChars As Boolean = False
-        Const specialChars As String = "()&|!"
-        For Each char1 As Char In specialChars
-            If text.Contains(char1) Then
-                bContainsSpecialChars = True
-                Exit For
-            End If
-        Next
-        ' if there are not, search for the string
-        If Not bContainsSpecialChars Then
-            If layer1.Contains(text) Then
-                Return True
-            Else
-                Return False
-            End If
-        End If
-
-
-        ' there are special chars
-        ' search for the first operator
-        Dim parenthesesdeep As Integer = 0 ' track whether you are inside of parenthesis
-        For i As Integer = 0 To text.Length - 1
-            ' i = the character of the string at its 0-i position
-            Dim curchar As Char = text.Chars(i)
-            If curchar = "("c Then
-                parenthesesdeep += 1
-            End If
-            If curchar = ")"c Then
-                parenthesesdeep -= 1
-            End If
-            If parenthesesdeep < 0 Then
-                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : parentheses violation", text))
-                Return False
-            End If
-            If parenthesesdeep > 0 Then
-                Continue For
-            End If
-            ' we are not inside any parentheses right now
-            If curchar = "&"c Then ' split at the first and/or
-                Dim leftside As String = text.Substring(0, i)
-                Dim rightside As String = text.Substring(i + 1, text.Length - i - 1)
-                Dim leftsideresult As Boolean = DoesLayernameFitKeywords(layer, leftside)
-                Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
-                Dim ret As Boolean = leftsideresult And rightsideresult
-                Return ret
-            End If
-            If curchar = "|"c Then ' split at the first and/or
-                Dim leftside As String = text.Substring(0, i)
-                Dim rightside As String = text.Substring(i + 1, text.Length - i - 1)
-                Dim leftsideresult As Boolean = DoesLayernameFitKeywords(layer, leftside)
-                Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
-                Dim ret As Boolean = leftsideresult Or rightsideresult
-                Return ret
-            End If
-        Next
-        ' we iterated through the entire thing and there was no &/| that was valid
-        Dim firstchar As Char = text.Chars(0)
-        ' check for Not
-        If firstchar = "!"c Then
-            Dim rightside As String = text.Substring(1)
-            Dim rightsideresult As Boolean = DoesLayernameFitKeywords(layer, rightside)
-            Dim ret As Boolean = Not rightsideresult
-            Return ret
-        End If
-        ' check for Parens
-        If firstchar = "("c Then
-            Dim lastchar As Char = text.Chars(text.Length - 1)
-            If lastchar <> ")"c Then
-                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : parentheses violation", text))
-                Return False
-            End If
-            Dim inside As String = text.Substring(1, text.Length - 2)
-            Dim insideresult As Boolean = DoesLayernameFitKeywords(layer, inside)
-            Dim ret As Boolean = insideresult
-            Return ret
-        End If
-        ' we checked everything and nothing fit
-        MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : unknown violation", text))
-        Return False
-    End Function
-
-    ''' <summary>
-    ''' determines if the given layer fits the description of the given keywords
-    ''' </summary>
-    ''' <param name="layer">the layername in which to search, already capitalized</param>
-    ''' <param name="keywordtext">the text to search for, already capitalized and containing a % and no other special characters</param>
-    ''' <returns>true if it fits, false if it doesn't or there was an error</returns>
-    Private Function DoesLayernameFitKeywordsPercent(layer As String, keywordtext As String) As Boolean
-        ' check for %
-        ' (% must be used only with string literals)
-        ' Ex: this & is%valid
-        ' Ex: this % is % also & valid
-        ' Ex: this % (is & (not | valid))
-
-        ' check for other stupid stuuf
-        Const specialChars As String = "()&|!"
-        For Each char1 As Char In specialChars
-            If keywordtext.Contains(char1) Then
-                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : percent violation", keywordtext))
-                Return False
-            End If
-        Next
-
-        ' split the keyword
-        Dim listChunks As List(Of String) = New List(Of String) ' the list of fragments
-        Dim textremaining = keywordtext
-        While (textremaining.Contains("%"))
-            Dim firstloc As Integer = textremaining.IndexOf("%")
-            Dim firsthalf As String = textremaining.Substring(0, firstloc)
-            Dim secondhalf As String = textremaining.Substring(firstloc + 1, textremaining.Length - firstloc - 1)
-            firsthalf = firsthalf.Trim()
-            listChunks.Add(firsthalf)
-            secondhalf = secondhalf.Trim()
-            textremaining = secondhalf
-            If firsthalf = "" Or secondhalf = "" Then
-                MsgBox(String.Format("Error in DoesLayernameFitKeywords : {0} : percent violation", keywordtext))
-                Return False
-            End If
-        End While
-        listChunks.Add(textremaining)
-
-        ' see if the layer contains all the chunks
-        For Each chunk1 As String In listChunks
-            If Not layer.Contains(chunk1) Then
-                Return False ' if it doesnt have all the chunks, it doesn't have them all in order
-            End If
-        Next
-
-        ' iterate through and see if it has them all in order
-        Dim layerremaining As String = layer
-        For Each chunk1 As String In listChunks
-            Dim startindex As Integer = layerremaining.IndexOf(chunk1)
-            If startindex = -1 Then
-                Return False ' chunk not found
-            End If
-            ' chunk found
-            Dim rightside As String = layerremaining.Substring(startindex + chunk1.Length, layerremaining.Length - chunk1.Length - startindex)
-            layerremaining = rightside
-        Next
-        Return True
-    End Function
-
-#End Region
-
     '#Region "Trigger MyBIIntegration"
     '    Private Sub TriggerAcuApi()
     '        MyBIIntegration.Program.GetProductionOrder()
     '    End Sub
     '#End Region
-
-#Region "Windows File Search"
-    Dim countFoldersAndSubfoldersSearched As Integer
-    Private Sub WindowsFileSearch()
-        Const startingdirectory As String = "C:\Users\cbaumgartner\"
-        Const target As String = "instruction"
-        ' case-sensitive is false
-        Dim listFileExtensions As List(Of String) = New List(Of String)({".xlsx"})
-        countFoldersAndSubfoldersSearched = 0
-        Dim sMsg As String = String.Format("Searching {0} for {1}...", startingdirectory, target)
-        Console.WriteLine(sMsg)
-        recursiveSearchWindowsFile(startingdirectory, target)
-        Dim sMsg2 As String = String.Format("Searched {0} Folders/subfolders. ", countFoldersAndSubfoldersSearched)
-        Console.WriteLine(sMsg2)
-    End Sub
-
-    Private Sub recursiveSearchWindowsFile(sDirectory As String, sTarget As String, Optional listFileExtensions As List(Of String) = Nothing)
-        ' update count folders
-        countFoldersAndSubfoldersSearched += 1
-        ' first, list all the files in this folder
-        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
-        For Each file1 As String In curFolderFilelist
-            Dim capsfile1 As String = file1.ToUpper()
-            Dim capstarget As String = sTarget.ToUpper()
-            If capsfile1.Contains(capstarget) Then
-                Dim sMsg As String = String.Format("Found match {0}", file1)
-                'Dim sMsg As String = String.Format("Found match {0} in {1}", file1, sDirectory)
-                Console.WriteLine(sMsg)
-            End If
-        Next
-        ' next, search all subfolders
-        Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
-        For Each subfolder1 As String In curFolderSubfolderList
-            If Not IsSubfolderInaccessible(subfolder1) Then
-                recursiveSearchWindowsFile(subfolder1, sTarget, listFileExtensions)
-            End If
-        Next
-    End Sub
-
-    Private Function IsSubfolderInaccessible(subfolder1 As String) As Boolean
-        ' check if it's a system folder, such as "C:\users\cbaumgartner\documents\My Music"
-        Dim attributes As FileAttributes = File.GetAttributes(subfolder1)
-        If (attributes And FileAttributes.System) = FileAttributes.System Then
-            'Console.WriteLine($"{subfolder1} is a system folder.")
-            Return True ' skip if it's a system folder
-        End If
-        ' check if you have access to the access list
-        If subfolder1.ToLower.EndsWith("inetpub") Or subfolder1.ToLower.EndsWith("google") Then
-            Dim pause = 1
-        End If
-        Try
-            Dim x = File.GetAccessControl(subfolder1)
-        Catch ex As Exception
-            'Console.WriteLine($"Access failed for {subfolder1}.")
-            Return True ' skip if it's a system folder
-        End Try
-        ' check if you actually have access
-        Try
-            Dim y = Directory.EnumerateFiles(subfolder1)
-        Catch ex As Exception
-            'Console.WriteLine($"Enumerate failed for {subfolder1}.")
-            Return True ' skip if it's a system folder
-        End Try
-
-
-        Return False
-    End Function
-
-#End Region
-
-#Region "NestedFolderContentSize"
-
-    Private Sub NestedFolderContentSize()
-        Const startingdirectory As String = "C:\robotvideos\"
-        Dim cout As String = String.Format("Summing files size in {0}...", startingdirectory)
-        Console.WriteLine(cout)
-        ' first, create a dictionary of results
-        Dim dictResults As Dictionary(Of String, Long) = New Dictionary(Of String, Long)()
-
-        ' first, add up the size of direct files
-        Dim sumDirectFileSize As Long = SumFileContentSizeDirect(startingdirectory)
-        dictResults.Add(startingdirectory, sumDirectFileSize)
-        'Dim sSumDirectFileSize As String = convertByteLongToReadableString(sumDirectFileSize)
-        'cout = String.Format("{0} direct files: {1}", startingdirectory, sSumDirectFileSize)
-        'Console.WriteLine(cout)
-        ' next, get a list of all subfolders
-        Dim curFolderSubfolderList = Directory.GetDirectories(startingdirectory)
-        For Each subfolder1 As String In curFolderSubfolderList
-            If Not IsSubfolderInaccessible(subfolder1) Then
-                Dim sumSizeFolderContents As Long = ContentSizeThisFolder(subfolder1)
-                'cout = String.Format("{0} : {1}", subfolder1, convertByteLongToReadableString(sumSizeFolderContents))
-                'Console.WriteLine(cout)
-                dictResults.Add(subfolder1, sumSizeFolderContents)
-            Else
-
-            End If
-
-        Next
-        ' Sort by value
-        Dim sortedByValue = dictResults.OrderBy(Function(kvp) kvp.Value * -1)
-        ' display results
-        For Each entry1 In sortedByValue
-            Dim name As String = entry1.Key
-            Dim size1 As Long = entry1.Value
-            Dim size2 As String = convertByteLongToReadableString(size1)
-            Dim width = 40 ' left column width
-            cout = String.Format("{0,-" & width & "} : {1}", name, size2)
-            Console.WriteLine(cout)
-        Next
-        ' display total sum
-        Dim totalsum As Long = 0
-        For Each entry1 In sortedByValue
-            Dim size1 As Long = entry1.Value
-            totalsum += size1
-        Next
-        cout = String.Format("Total Size : {0}", convertByteLongToReadableString(totalsum))
-        Console.WriteLine(cout)
-    End Sub
-
-    Private Function ContentSizeThisFolder(sDirectory As String) As Long
-        ' add up the content of this direct folder. then recursively call on subfolders
-        ' direct folder first
-        Dim cursum As Long = 0
-        Dim curfoldersum As Long = SumFileContentSizeDirect(sDirectory)
-        cursum += curfoldersum
-        ' then do subfolders
-        Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
-        For Each subfolder1 As String In curFolderSubfolderList
-            If Not IsSubfolderInaccessible(subfolder1) Then
-                Dim sumSizeFolderContents As Long = ContentSizeThisFolder(subfolder1)
-                cursum += sumSizeFolderContents
-            Else
-
-            End If
-        Next
-        Return cursum
-    End Function
-
-    Private Function convertByteLongToReadableString(bytes As Long) As String
-        If bytes < 1024 Then
-            Dim ret = String.Format("{0} bytes", bytes)
-            Return ret
-        ElseIf bytes < 1024 * 1024 Then
-            Dim kbytes As Double = bytes / 1024.0
-            Dim ret = String.Format("{0:F2} KB", kbytes)
-            Return ret
-        ElseIf bytes < 1024 * 1024 * 1024 Then
-            Dim mbytes As Double = bytes / (1024.0 * 1024.0)
-            Dim ret = String.Format("{0:F2} MB", mbytes)
-            Return ret
-        ElseIf bytes < 1024L * 1024 * 1024 * 1024 Then
-            Dim gbytes As Double = bytes / (1024.0 * 1024.0 * 1024.0)
-            Dim ret = String.Format("{0:F2} GB", gbytes)
-            Return ret
-        Else
-            Dim gbytes As Double = bytes / (1024.0 * 1024.0 * 1024.0)
-            Dim ret = String.Format("{0:F2} GB", gbytes)
-            Return ret
-        End If
-    End Function
-
-    Private Function SumFileContentSizeDirect(sDirectory As String) As Long
-        ' first, list all the files in this folder
-        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
-        Dim sumbytes As Long = 0
-        For Each file1 As String In curFolderFilelist
-            sumbytes = sumbytes + GetFileSize(file1)
-        Next
-        Return sumbytes
-    End Function
-
-    Private Function GetFileSize(file1fullpath As String) As Long
-        Dim info As New FileInfo(file1fullpath)
-        ' Get length of the file.
-        Dim length1 As Long
-        Try
-            length1 = info.Length
-        Catch ex As Exception
-            length1 = 0
-        End Try
-        ' this value is in bytes? yes
-        Return length1
-    End Function
-#End Region
-
 
     '#Region "Scan WelderMaintData Into DB Table"
     '    Private Sub ScanWelderMaintIntoDB()
@@ -3384,881 +4266,6 @@ Skipper:
     '    'drop table weldgunmaint"
     '#End Region
 
-#Region "sigmanest parts cleanup fix"
-    Private Sub PartsCleanupFix()
-
-    End Sub
-#End Region
-
-#Region "CheckFolderSize"
-    Private Sub CheckFolderSizes()
-        'constants
-        Const startingdirectory As String = "C:\"
-        Const includeSubfolders As Boolean = True
-        Dim mindisplay As Long = 1024L * 1024L * 1024 * 5
-
-        Dim sMsg As String = String.Format("Summing filesize in {0} ...", startingdirectory)
-        Console.WriteLine(sMsg)
-        Dim ret As Double = SumFolderSize(startingdirectory, includeSubfolders, mindisplay)
-    End Sub
-
-    Private Function SumFolderSize(sDirectory As String, includeSub As Boolean, mindisplay As Long) As Double
-        Dim curfoldersumsize As Long = 0
-        ' local files
-        Dim curFolderFilelist As String() = Directory.GetFiles(sDirectory)
-        For Each file1 As String In curFolderFilelist
-            Dim curfilesize = FileSystem.FileLen(file1)
-            curfoldersumsize += curfilesize
-            'Dim sMsg2 As String = String.Format("Size of {0} is {1}. ", file1, displayFilesizeK(curfilesize))
-            'Console.WriteLine(sMsg2)
-        Next
-
-        ' subfolders
-        If includeSub Then
-            Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
-            For Each subfolder1 As String In curFolderSubfolderList
-                If Not IsSubfolderInaccessibleForSize(subfolder1) Then
-                    Dim sub1size = SumFolderSize(subfolder1, includeSub, mindisplay)
-                    curfoldersumsize += sub1size
-                End If
-            Next
-        End If
-
-        'display
-        If curfoldersumsize >= mindisplay Then
-            Dim sMsg As String = String.Format("Total size of {0} is {1}. ", sDirectory, displayFilesizeK(curfoldersumsize))
-            Console.WriteLine(sMsg)
-        End If
-
-        Return curfoldersumsize
-    End Function
-
-    Private Function displayFilesize(filesize As Long) As String
-        ' filesize (Long) is in bytes
-        If filesize < 0 Then
-            Return "ErrorSize"
-        End If
-        If filesize < 1000 Then
-            Dim ret As String = String.Format("{0} Bytes", filesize)
-            Return ret
-        End If
-        If filesize < 1000000 Then
-            Dim numKb As Double = filesize / 1000.0
-            Dim ret As String = String.Format("{0:0.00} KB", numKb)
-            Return ret
-        End If
-        If filesize < 1000000000 Then
-            Dim numMb As Double = filesize / 1000000.0
-            Dim ret As String = String.Format("{0:0.00} MB", numMb)
-            Return ret
-        End If
-        If filesize >= 1000000000 Then
-            Dim numGb As Double = filesize / 1000000000.0
-            Dim ret As String = String.Format("{0:0.00} GB", numGb)
-            Return ret
-        End If
-    End Function
-
-    Private Function displayFilesizeK(filesize As Long) As String
-        ' filesize (Long) is in bytes
-        If filesize < 0 Then
-            Return "ErrorSize"
-        End If
-        If filesize < 1024 Then
-            Dim ret As String = String.Format("{0} Bytes", filesize)
-            Return ret
-        End If
-        If filesize < (1024 * 1024) Then
-            Dim numKb As Double = filesize / 1024.0
-            Dim ret As String = String.Format("{0:0.00} KB", numKb)
-            Return ret
-        End If
-        If filesize < (1024 * 1024 * 1024) Then
-            Dim numMb As Double = filesize / (1024.0 * 1024.0)
-            Dim ret As String = String.Format("{0:0.00} MB", numMb)
-            Return ret
-        End If
-        If filesize >= (1024 * 1024 * 1024) Then
-            Dim numGb As Double = filesize / (1024.0 * 1024.0 * 1024.0)
-            Dim ret As String = String.Format("{0:0.00} GB", numGb)
-            Return ret
-        End If
-    End Function
-
-    Private Function IsSubfolderInaccessibleForSize(subfolder1 As String) As Boolean
-        Try
-            Dim x = File.GetAccessControl(subfolder1)
-        Catch ex As Exception
-            'Console.WriteLine($"Access failed for {subfolder1}.")
-            Return True ' skip if it's a system folder
-        End Try
-        ' check if you actually have access
-        Try
-            Dim y = Directory.EnumerateFiles(subfolder1)
-        Catch ex As Exception
-            'Console.WriteLine($"Enumerate failed for {subfolder1}.")
-            Return True ' skip if it's a system folder
-        End Try
-        ' check skip list
-        ' these things throw exceptions when i try to access them
-        Dim listskiplist = New List(Of String)
-        listskiplist.Add("EBWebView\Default")
-        listskiplist.Add("UAdABhAGkAbABzAA")
-        listskiplist.Add("cff98207-7059-4440-aa9d-580bd8557786_ADAL")
-        listskiplist.Add("servicing\LCU\Package_for_RollupFix~31bf3856ad364e35~amd64~~19041.5011.1.13\amd64_microsoft-windows-a..g-whatsnew.appxmain_31bf3856ad364e35_10.0.19041.4355_none_ee89351905ec7ddf\f")
-        listskiplist.Add("Package_for_RollupFix")
-        For Each entry1 In listskiplist
-            If subfolder1.Contains(entry1) Then
-                'Console.WriteLine($"SkipList for {subfolder1}.")
-                Return True ' skip if it's on the list
-            End If
-        Next
-
-
-        Return False
-    End Function
-#End Region
-
-#Region "RemnantSimulation"
-    Private Sub RemnantSimulation()
-        Console.WriteLine("starting Remnant Simulation...")
-        Console.WriteLine(DateTime.Now)
-        Console.WriteLine("Importing Sheet Use Data...")
-        Dim tableSheetUsage As DataTable = ImportSheetUseData()
-        Const numruns As Integer = 5 ' how many runs are you going to do through each combo, to then be averaged
-        Dim listSheetUsages As List(Of DataTable) = GenerateListSheetUsages(tableSheetUsage, numruns)
-        Dim listsheetusageint As List(Of DataTable) = GenerateListSheetUsagesInt(listSheetUsages)
-        Console.WriteLine("Creating Remnant Size Table...")
-        Dim remnantsizetable As DataTable = CreateRemnantSizeTable()
-        Console.WriteLine("Clearing Output Table...")
-        countWriteLine = 0
-        Console.WriteLine(DateTime.Now)
-        Console.WriteLine("Running Remnant Simulations...")
-        For Each row1 As DataRow In remnantsizetable.Rows
-            ' we are going to run the simulation multiple times with randomized data
-            ' and store each temp result as an object() in a list. 
-            ' to be combined after completing all of the runs. taking the median. 
-            Dim ComboData As List(Of Object()) = New List(Of Object())
-            'Dim cursheetuseorder As DataTable = tableSheetUsage
-            For i As Integer = 0 To numruns - 1
-                ' run the simulation on the current order
-                RunRemnantSimulation(listSheetUsages(i), row1, listsheetusageint(i))
-                ' Package row
-                Dim values As Object() = {
-                    countWriteLine, gk1l, gk1w, gk2l, gk2w, gk3l, gk3w, gk4l, gk4w,
-                    fullsheetsused, gcounts(1), gcounts(2), gcounts(3), gcounts(4),
-                    maxremsstored(1), maxremsstored(2), maxremsstored(3), maxremsstored(4),
-                    actualremsused(1), actualremsused(2), actualremsused(3), actualremsused(4),
-                    idealremsused(1), idealremsused(2), idealremsused(3), idealremsused(4)
-                }
-                ' add the result row to the list
-                ComboData.Add(values)
-                ' randomize the order for the next sim
-                'cursheetuseorder = RandomizeRows(tableSheetUsage, i)
-            Next
-            ' combine results
-            Dim combo_repr_values As Object() = GetReprValues(ComboData, "mean")
-
-
-            ' TODO: collect and output data
-            WriteLineToExcel(combo_repr_values)
-        Next
-
-        Console.WriteLine(DateTime.Now)
-        Dim pause As Integer = 0
-    End Sub
-
-    ''' <summary>
-    ''' 
-    ''' </summary>
-    ''' <returns></returns>
-    Private Function GenerateListSheetUsages(tableSheetUsage As DataTable, numruns As Integer) As List(Of DataTable)
-        Dim ret As List(Of DataTable) = New List(Of DataTable)
-        Dim cur As DataTable = tableSheetUsage
-        For i As Integer = 0 To numruns - 1
-            ret.Add(cur)
-            cur = RandomizeRows(tableSheetUsage, i)
-        Next
-        Return ret
-    End Function
-
-    Private Function GenerateListSheetUsagesInt(listSheetUsages As List(Of DataTable)) As List(Of DataTable)
-        Dim ret As List(Of DataTable) = New List(Of DataTable)
-        For Each tablesheetusage In listSheetUsages
-            Dim tablexusedyusedint As DataTable = CreateXusedYusedIntTable(tablesheetusage)
-            ret.Add(tablexusedyusedint)
-        Next
-        Return ret
-
-    End Function
-
-    Private Function GetReprValues(ComboData As List(Of Object()), repr_by As String) As Object()
-        Dim result(ComboData(0).Length - 1) As Object
-        For i As Integer = 0 To ComboData(0).Length - 1
-            Dim values As New List(Of Decimal)
-            For Each row As Object() In ComboData
-                values.Add(CDec(row(i)))
-            Next
-            Select Case repr_by.ToLower()
-                Case "median"
-                    values.Sort()
-                    Dim middle As Integer = values.Count \ 2
-                    If values.Count Mod 2 = 0 Then
-                        result(i) = (values(middle - 1) + values(middle)) / 2D
-                    Else
-                        result(i) = values(middle)
-                    End If
-                Case "mean"
-                    Dim total As Decimal = 0D
-                    For Each value As Decimal In values
-                        total += value
-                    Next
-                    result(i) = total / values.Count
-                Case Else
-                    Throw New ArgumentException("repr_by must be ""median"" or ""mean"".")
-            End Select
-        Next
-        Return result
-    End Function
-
-
-    ' constants
-    Dim fsl As Decimal = 120.0 ' full sheet length
-    Dim fsw As Decimal = 60.0 ' full sheet width
-    Dim buffer As Decimal = 0.5 ' assignment buffer
-
-    ' globals
-    ' remnant sizes
-    Dim gk1w As Decimal
-    Dim gk1l As Decimal
-    Dim gk2w As Decimal
-    Dim gk2l As Decimal
-    Dim gk3w As Decimal
-    Dim gk3l As Decimal
-    Dim gk4w As Decimal
-    Dim gk4l As Decimal
-    Dim gRemSizesList As List(Of Integer)
-
-    ' remnant counts
-    Dim gk1c As Integer
-    Dim gk2c As Integer
-    Dim gk3c As Integer
-    Dim gk4c As Integer
-    Dim gcounts As List(Of Integer) ' 
-
-    ' order smallest to largest
-    Dim orderrems As Integer()
-
-    ' counts
-    Dim fullsheetsused As Integer
-    Dim idealremsused As List(Of Integer)
-    Dim actualremsused As List(Of Integer)
-    Dim maxremsstored As List(Of Integer)
-
-    ''' <summary>
-    ''' this function takes the remnant sizes and simulates a 2 year sample of what would happen with the sheets and remnants
-    ''' </summary>
-    ''' <param name="tableSheetUsage"></param>
-    ''' <param name="remnantsizes"></param>
-    ''' <returns></returns>
-    Private Function RunRemnantSimulation(tableSheetUsage As DataTable, remnantsizes As DataRow, tablexusedyusedint As DataTable)
-        ' set the remnant sizes
-        gk1w = remnantsizes(0)
-        gk1l = remnantsizes(1)
-        gk2w = remnantsizes(2)
-        gk2l = remnantsizes(3)
-        gk3w = remnantsizes(4)
-        gk3l = remnantsizes(5)
-        gk4w = remnantsizes(6)
-        gk4l = remnantsizes(7)
-        gRemSizesList = New List(Of Integer)
-        gRemSizesList.Add(gk1w)
-        gRemSizesList.Add(gk1l)
-        gRemSizesList.Add(gk2w)
-        gRemSizesList.Add(gk2l)
-        gRemSizesList.Add(gk3w)
-        gRemSizesList.Add(gk3l)
-        gRemSizesList.Add(gk4w)
-        gRemSizesList.Add(gk4l)
-
-        ' set the remnant counts to 0 at the start of the sim
-        gk1c = 0
-        gk2c = 0
-        gk3c = 0
-        gk4c = 0
-        gcounts = New List(Of Integer)
-        gcounts.Add(-1) ' empty
-        gcounts.Add(0) ' k1
-        gcounts.Add(0) ' k2
-        gcounts.Add(0) ' k3
-        gcounts.Add(0) ' k4
-
-        fullsheetsused = 0
-        idealremsused = New List(Of Integer)({-1, 0, 0, 0, 0})
-        actualremsused = New List(Of Integer)({-1, 0, 0, 0, 0})
-        maxremsstored = New List(Of Integer)({-1, 0, 0, 0, 0})
-
-        ' order the remnants from smallest to largest
-        Dim k1area As Decimal = gk1w * gk1l
-        Dim k2area As Decimal = gk2w * gk2l
-        Dim k3area As Decimal = gk3w * gk3l
-        Dim k4area As Decimal = gk4w * gk4l
-        orderrems = SortIndices2(k1area, k2area, k3area, k4area, gk1l, gk2l, gk3l, gk4l)
-
-        ' generate the table of xused/yused that is ceilinged to integer, strictly for checking for remnant creation
-        'Dim tablexusedyusedint As DataTable = CreateXusedYusedIntTable(tableSheetUsage)
-
-        For i As Integer = 0 To tableSheetUsage.Rows.Count - 1
-            Dim isheetxused As Integer = tablexusedyusedint.Rows(i)!isheetxused
-            Dim isheetyused As Integer = tablexusedyusedint.Rows(i)!isheetyused
-            Dim thisrow As DataRow = tableSheetUsage.Rows(i)
-            SimulateSheetRun(thisrow, isheetxused, isheetyused)
-        Next
-
-
-        'For Each sheetuse As DataRow In tableSheetUsage.Rows
-        '    SimulateSheetRun(sheetuse)
-        'Next
-
-
-
-    End Function
-
-    Private Function CreateXusedYusedIntTable(tableSheetUsage As DataTable) As DataTable
-        Dim result As DataTable = New DataTable
-
-        result.Columns.Add("isheetxused", GetType(Integer))
-        result.Columns.Add("isheetyused", GetType(Integer))
-
-        For Each row As DataRow In tableSheetUsage.Rows
-
-            Dim x As Integer = CInt(Math.Ceiling(CDec(row("SheetXUsed"))))
-            Dim y As Integer = CInt(Math.Ceiling(CDec(row("SheetYUsed"))))
-
-            result.Rows.Add(x, y)
-
-        Next
-
-        Return result
-
-    End Function
-
-    Public Function SortIndices(k1a As Decimal, k2a As Decimal, k3a As Decimal, k4a As Decimal) As Integer()
-
-        Dim values() As Decimal = {k1a, k2a, k3a, k4a}
-        Dim indices() As Integer = {1, 2, 3, 4}
-
-        Array.Sort(values, indices)
-
-        Return indices
-
-    End Function
-
-    ''' <summary>
-    ''' this function takes in an a value and a b value for each remnant.
-    ''' the a value is area
-    ''' the b value is length (x axis)
-    ''' this sorts the remnants smallest to largest, by area, with the tiebreaker being the remnant that is shortest in the x axis. 
-    ''' this is used to determine which usage to prioritize, and the flip is which creation to prioritize. 
-    ''' </summary>
-    ''' <param name="k1a"></param>
-    ''' <param name="k2a"></param>
-    ''' <param name="k3a"></param>
-    ''' <param name="k4a"></param>
-    ''' <param name="k1b"></param>
-    ''' <param name="k2b"></param>
-    ''' <param name="k3b"></param>
-    ''' <param name="k4b"></param>
-    ''' <returns></returns>
-    Public Function SortIndices2(k1a As Decimal, k2a As Decimal, k3a As Decimal, k4a As Decimal, k1b As Decimal, k2b As Decimal, k3b As Decimal, k4b As Decimal) As Integer()
-
-        Dim a() As Decimal = {k1a, k2a, k3a, k4a}
-        Dim b() As Decimal = {k1b, k2b, k3b, k4b}
-        Dim indices() As Integer = {1, 2, 3, 4}
-
-        Array.Sort(indices, Function(x, y)
-                                Dim result As Integer = a(x - 1).CompareTo(a(y - 1))
-
-                                If result = 0 Then
-                                    result = b(x - 1).CompareTo(b(y - 1))
-                                End If
-
-                                Return result
-                            End Function)
-
-        Return indices
-
-    End Function
-
-    Private Function SimulateSheetRun(sheetuse As DataRow, isheetxused As Integer, isheetyused As Integer)
-        Dim xused As Decimal = sheetuse(5)
-        Dim yused As Decimal = sheetuse(6)
-        Dim ixused As Integer = isheetxused
-        Dim iyused As Integer = isheetyused
-
-        ' set sheet size and sheet size rem
-        Dim sheetx As Decimal = fsl
-        Dim sheety As Decimal = fsw
-
-        ' check for sheet use
-        ' check for ideal sheet use
-        ' check for k1, then k4, then k2, then k3
-        ' check first option
-        Dim idealchoice As Integer = -1 ' what is the ideal remnant usage choice if all remnant bins are not empty
-        Dim actualchoice As Integer = -1 ' what is the best remnant it could choose based on current stock
-        For Each remchoice As Integer In orderrems
-            Dim widththisrem As Decimal = gRemSizesList((remchoice - 1) * 2)
-            Dim lengththisrem As Decimal = gRemSizesList((remchoice - 1) * 2 + 1)
-            ' check if the batch can fit on this first remnant
-            Dim canfit As Boolean = CanFitUsage(xused, yused, widththisrem, lengththisrem, buffer)
-            If canfit Then
-                If idealchoice = -1 Then
-                    idealchoice = remchoice
-                    idealremsused(idealchoice) = idealremsused(idealchoice) + 1
-                End If
-                If gcounts(remchoice) > 0 Then
-                    'choose this for simulation
-                    actualchoice = remchoice
-                    actualremsused(actualchoice) = actualremsused(actualchoice) + 1
-                    gcounts(remchoice) = gcounts(remchoice) - 1
-                    sheetx = lengththisrem
-                    sheety = widththisrem
-                    Exit For ' stop checking if youve found an actual match
-                End If
-            End If
-        Next
-        If actualchoice = -1 Then
-            fullsheetsused = fullsheetsused + 1
-        End If
-
-
-        ' now check for creation
-        Dim cursheetxrem As Integer = sheetx
-        Dim cursheetyrem As Integer = sheety
-        ' start with the biggest remnants
-        For i As Integer = orderrems.Length - 1 To 0 Step -1
-            Dim remchoice As Integer = orderrems(i)
-            ' Dim widththisrem As Decimal = gRemSizesList((remchoice - 1) * 2)
-            ' Dim iwidththisrem As Integer = CInt(widththisrem)
-            Dim iwidththisrem As Integer = gRemSizesList((remchoice - 1) * 2)
-            ' Dim lengththisrem As Decimal = gRemSizesList((remchoice - 1) * 2 + 1)
-            ' Dim ilengththisrem As Integer = CInt(lengththisrem)
-            Dim ilengththisrem As Integer = gRemSizesList((remchoice - 1) * 2 + 1)
-            ' for this remnant, start at x120 and work your way back. see if you can create any remnants off the end of the sheetusedx
-            Dim xspace As Integer = cursheetxrem - ixused
-            Dim numremsx As Integer = xspace \ ilengththisrem ' integer division
-            Dim numremsy As Integer = cursheetyrem \ iwidththisrem ' integer division
-            Dim numremscreated = numremsx * numremsy
-            If numremscreated > 0 Then
-                ' create the remnants
-                gcounts(remchoice) = gcounts(remchoice) + numremscreated
-                cursheetxrem = cursheetxrem - ilengththisrem * numremsx
-                ' update maxes
-                If gcounts(remchoice) > maxremsstored(remchoice) Then
-                    maxremsstored(remchoice) = gcounts(remchoice)
-                End If
-            End If
-            ' next, see if there is space to create this remnant along the y48 axis
-            Dim yspace As Integer = cursheetyrem - iyused
-            Dim numremsy2 As Integer = yspace \ iwidththisrem ' integer division
-            Dim numremsx2 As Integer = cursheetxrem \ ilengththisrem ' integer division
-            Dim numremscreated2 = numremsx2 * numremsy2
-            If numremscreated2 > 0 Then
-                ' create the remnants
-                gcounts(remchoice) = gcounts(remchoice) + numremscreated2
-                cursheetyrem = cursheetyrem - iwidththisrem * numremsy2
-                ' update maxes
-                If gcounts(remchoice) > maxremsstored(remchoice) Then
-                    maxremsstored(remchoice) = gcounts(remchoice)
-                End If
-            End If
-
-            ' check sideways remnant creation w/ largest remnant
-            Const sidewayscreationon = True
-            If sidewayscreationon Then
-                ' start at x120 and work your way back
-                Dim xspace3 As Integer = cursheetxrem - ixused
-                Dim numremsx3 As Integer = xspace3 \ iwidththisrem ' integer division
-                Dim numremsy3 As Integer = cursheetyrem \ ilengththisrem ' integer division
-                Dim numremscreated3 = numremsx3 * numremsy3
-                If numremscreated3 > 0 Then
-                    ' create the remnants
-                    gcounts(remchoice) = gcounts(remchoice) + numremscreated3
-                    cursheetxrem = cursheetxrem - iwidththisrem * numremsx3
-                    ' update maxes
-                    If gcounts(remchoice) > maxremsstored(remchoice) Then
-                        maxremsstored(remchoice) = gcounts(remchoice)
-                    End If
-                End If
-                ' next, see if there is space to create this remnant along the y48 axis
-                Dim yspace4 As Integer = cursheetyrem - iyused
-                Dim numremsy4 As Integer = yspace4 \ ilengththisrem ' integer division
-                Dim numremsx4 As Integer = cursheetxrem \ iwidththisrem ' integer division
-                Dim numremscreated4 = numremsx4 * numremsy4
-                If numremscreated4 > 0 Then
-                    ' create the remnants
-                    gcounts(remchoice) = gcounts(remchoice) + numremscreated4
-                    cursheetyrem = cursheetyrem - ilengththisrem * numremsy4
-                    ' update maxes
-                    If gcounts(remchoice) > maxremsstored(remchoice) Then
-                        maxremsstored(remchoice) = gcounts(remchoice)
-                    End If
-                End If
-            End If
-
-
-        Next
-
-
-
-
-    End Function
-
-    ''' <summary>
-    ''' decides whether the current batch can fit on a remnant
-    ''' </summary>
-    ''' <param name="xused"></param>
-    ''' <param name="yused"></param>
-    ''' <param name="widthrem"></param>
-    ''' <param name="lengthrem"></param>
-    ''' <param name="buffer"></param>
-    ''' <returns></returns>
-    Private Function CanFitUsage(xused As Decimal, yused As Decimal, widthrem As Decimal, lengthrem As Decimal, buffer As Decimal) As Boolean
-        If lengthrem = fsl Then ' if it is a whole length remnant
-            Dim ret = True ' for this axis
-        Else
-            If xused + buffer > lengthrem Then
-                Return False
-            End If
-        End If
-
-        If widthrem = fsw Then ' if it is a full width remnant
-            Dim ret = True ' for this axis
-        Else
-            If yused + buffer > widthrem Then
-                Return False
-            End If
-        End If
-
-        Return True
-    End Function
-
-    Private Sub WriteLineToExcel()
-
-        Dim fullfilepath As String = "C:\Users\cbaumgartner\Documents\remnant_sim_results.csv"
-
-        If countWriteLine = 0 Then
-            writeResultHeader(fullfilepath)
-        End If
-
-        ' Package row
-        Dim values As Object() = {
-            countWriteLine, gk1l, gk1w, gk2l, gk2w, gk3l, gk3w, gk4l, gk4w,
-            fullsheetsused, gcounts(1), gcounts(2), gcounts(3), gcounts(4),
-            maxremsstored(1), maxremsstored(2), maxremsstored(3), maxremsstored(4),
-            actualremsused(1), actualremsused(2), actualremsused(3), actualremsused(4),
-            idealremsused(1), idealremsused(2), idealremsused(3), idealremsused(4)
-        }
-        AppendRow(fullfilepath, values)
-        countWriteLine = countWriteLine + 1
-    End Sub
-
-    Private Sub WriteLineToExcel(values As Object())
-
-        Dim fullfilepath As String = "C:\Users\cbaumgartner\Documents\remnant_sim_results.csv"
-
-        If countWriteLine = 0 Then
-            writeResultHeader(fullfilepath)
-        End If
-
-        AppendRow(fullfilepath, values)
-        countWriteLine = countWriteLine + 1
-    End Sub
-
-    Dim countWriteLine As Integer
-
-    Private Sub writeResultHeader(fullfilepath As String)
-        ' check if there are results there
-        If File.Exists(fullfilepath) Then
-            File.Delete(fullfilepath)
-        End If
-        Using writer As New StreamWriter(fullfilepath, True)
-            writer.Write("CountWriteLine")
-            writer.Write(",")
-            writer.Write("K1L")
-            writer.Write(",")
-            writer.Write("K1W")
-            writer.Write(",")
-            writer.Write("K2L")
-            writer.Write(",")
-            writer.Write("K2W")
-            writer.Write(",")
-            writer.Write("K3L")
-            writer.Write(",")
-            writer.Write("K3W")
-            writer.Write(",")
-            writer.Write("K4L")
-            writer.Write(",")
-            writer.Write("K4W")
-            writer.Write(",")
-            writer.Write("Num Fullsheets Used")
-            writer.Write(",")
-            writer.Write("End Inv K1")
-            writer.Write(",")
-            writer.Write("End Inv K2")
-            writer.Write(",")
-            writer.Write("End Inv K3")
-            writer.Write(",")
-            writer.Write("End Inv K4")
-            writer.Write(",")
-            writer.Write("Max Inv K1")
-            writer.Write(",")
-            writer.Write("Max Inv K2")
-            writer.Write(",")
-            writer.Write("Max Inv K3")
-            writer.Write(",")
-            writer.Write("Max Inv K4")
-            writer.Write(",")
-            writer.Write("Actual Used K1")
-            writer.Write(",")
-            writer.Write("Actual Used K2")
-            writer.Write(",")
-            writer.Write("Actual Used K3")
-            writer.Write(",")
-            writer.Write("Actual Used K4")
-            writer.Write(",")
-            writer.Write("Ideal Used K1")
-            writer.Write(",")
-            writer.Write("Ideal Used K2")
-            writer.Write(",")
-            writer.Write("Ideal Used K3")
-            writer.Write(",")
-            writer.Write("Ideal Used K4")
-
-            writer.WriteLine()
-        End Using
-    End Sub
-
-    ''' <summary>
-    ''' actually write (append) the line of values to the csv output
-    ''' </summary>
-    ''' <param name="filePath"></param>
-    ''' <param name="values"></param>
-    Public Sub AppendRow(filePath As String, values() As Object)
-        Using writer As New StreamWriter(filePath, True)
-            For i As Integer = 0 To values.Length - 1
-                If i > 0 Then
-                    writer.Write(",")
-                End If
-                writer.Write(values(i).ToString())
-            Next
-            writer.WriteLine()
-        End Using
-    End Sub
-
-    Private Function ImportSheetUseData() As DataTable
-        Dim data1 As DataTable = ImportExcelData("C:\Users\cbaumgartner\documents\sheetusage0370blksmt.csv")
-        Return data1
-    End Function
-
-    Private Function CreateRemnantSizeTable() As DataTable
-        ' columns
-        ' k1W - k1L - k2W - k2L - k3W - k3L - k4W - k4L
-        Dim table As New DataTable()
-        table.Columns.Add("K1Width", GetType(Decimal))
-        table.Columns.Add("K1Length", GetType(Decimal))
-        table.Columns.Add("K2Width", GetType(Decimal))
-        table.Columns.Add("K2Length", GetType(Decimal))
-        table.Columns.Add("K3Width", GetType(Decimal))
-        table.Columns.Add("K3Length", GetType(Decimal))
-        table.Columns.Add("K4Width", GetType(Decimal))
-        table.Columns.Add("K4Length", GetType(Decimal))
-
-        ' set specs
-        ' k3 is always 120x24
-        ' k2 and k4 are always 48 wide
-        ' k1 is always 24 wide
-        ' k1, k2, k4 length are every combination of integers from 1 to 119
-
-        ' Generate every combination of k1L, k2L, and k4L
-        For k1L As Integer = 30 To 50
-            For k1w As Integer = 60 To 60
-                For k2L As Integer = 50 To 73
-                    For k3w As Integer = 14 To 30 Step 2
-                        For k4L As Integer = 60 To 100
-
-                            Dim row As DataRow = table.NewRow()
-
-                            row("K1Width") = k1w
-                            row("K1Length") = k1L
-
-                            row("K2Width") = 60
-                            row("K2Length") = k2L
-
-                            row("K3Width") = k3w
-                            row("K3Length") = 120
-
-                            row("K4Width") = 60
-                            row("K4Length") = k4L
-
-                            table.Rows.Add(row)
-
-                        Next
-                    Next
-                Next
-            Next
-
-        Next
-        Return table
-
-        'For k1L As Integer = 1 To 119
-        '    For k2L As Integer = 1 To 119
-        '        For k4L As Integer = 1 To 119
-    End Function
-
-    Public Function ImportExcelData(filePath As String) As DataTable
-
-        Dim table As New DataTable()
-
-        table.Columns.Add("BatchNumber", GetType(Integer))
-        table.Columns.Add("Material", GetType(String))
-        table.Columns.Add("Thickness", GetType(Integer))
-        table.Columns.Add("Plant", GetType(Integer))
-        table.Columns.Add("SheetNumber", GetType(Integer))
-        table.Columns.Add("SheetXUsed", GetType(Decimal))
-        table.Columns.Add("SheetYUsed", GetType(Decimal))
-
-        Using reader As New StreamReader(filePath)
-
-            ' Skip header row
-            reader.ReadLine()
-
-            While Not reader.EndOfStream
-
-                Dim line As String = reader.ReadLine()
-                Dim values() As String = line.Split(","c)
-
-                Dim row As DataRow = table.NewRow()
-
-                row("BatchNumber") = Integer.Parse(values(0))
-                row("Material") = values(1)
-                row("Thickness") = Integer.Parse(values(2))
-                row("Plant") = Integer.Parse(values(3))
-                row("SheetNumber") = Integer.Parse(values(4))
-                row("SheetXUsed") = Decimal.Parse(values(5))
-                row("SheetYUsed") = Decimal.Parse(values(6))
-
-                table.Rows.Add(row)
-
-            End While
-
-        End Using
-
-        Return table
-
-    End Function
-
-    Private Function RandomizeSheetOrder(table1 As DataTable)
-        Const seed1 As Integer = 12345
-        Dim table2 As DataTable = RandomizeRows(table1, seed1)
-        Return table2
-    End Function
-
-    Public Function RandomizeRows(table As DataTable, seed As Integer) As DataTable
-
-        Dim random As New Random(seed)
-        Dim shuffled As DataTable = table.Clone()
-
-        Dim rows As New List(Of DataRow)(table.Rows.Cast(Of DataRow)())
-
-        ' Fisher-Yates shuffle
-        For i As Integer = rows.Count - 1 To 1 Step -1
-            Dim j As Integer = random.Next(i + 1)
-
-            Dim temp As DataRow = rows(i)
-            rows(i) = rows(j)
-            rows(j) = temp
-        Next
-
-        ' Add rows in randomized order
-        For Each row As DataRow In rows
-            shuffled.ImportRow(row)
-        Next
-
-        Return shuffled
-
-    End Function
-#End Region
-
-#Region "DivisionSpeedTest"
-    Private Sub DivisionSpeedTest()
-        Dim dividend As Decimal = 36.789
-        Dim cursheetxrem As Decimal = dividend
-        Dim numiter As Integer = 100000000
-
-        Console.WriteLine("Junk")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 = CInt(Math.Floor(cursheetxrem)) \ i
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-
-        Console.WriteLine("Floor")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 = CInt(Math.Floor(cursheetxrem)) \ i
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Truncate")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ i
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Truncate Long double")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim id As Double = i
-            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ id
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Truncate Long double cint")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim id As Double = i
-            Dim val1 = CInt(Math.Truncate(cursheetxrem)) \ CInt(id)
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Integer Division")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 = cursheetxrem \ i
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Dec Div Plus Math Truncate")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 = CInt(Math.Truncate(cursheetxrem / CDec(i)))
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-        Console.WriteLine("Dec Div Plus Math Truncate to integer")
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-        For i As Integer = 1 To numiter
-            Dim val1 As Integer = CInt(Math.Truncate(cursheetxrem / CDec(i)))
-        Next
-        Console.WriteLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"))
-
-
-    End Sub
-#End Region
-
     '#Region "BunkListProgramNameInsert"
     '    Private Function BunkListProgramNameInsert()
     '        Dim startdate As String = "2026-03-01"
@@ -4385,5 +4392,7 @@ Skipper:
 
     '    End Function
     '#End Region
+
+#End Region
 
 End Module
