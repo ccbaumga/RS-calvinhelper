@@ -75,9 +75,6 @@
       <Link>SQL_Functions1.vb</Link>
     </Compile>
     <Compile Include="Module1.vb" />
-    <Compile Include="Module2ThermNCChanges.vb" />
-    <Compile Include="Module3TestTTmanAcuFSE.vb" />
-    <Compile Include="Module4AcumaticaAPI.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
       <AutoGen>True</AutoGen>
