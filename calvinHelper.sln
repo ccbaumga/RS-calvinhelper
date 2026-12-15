@@ -1,15 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 16
-VisualStudioVersion = 16.0.32929.386
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12511.8 oobstable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "calvinHelper", "calvinHelper.vbproj", "{BDE728F5-E41B-416D-B56A-ADA79630E3A4}"
 EndProject
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "DBFinder", "..\mtUPF\DBFinder\DBFinder.vbproj", "{68FB922A-7CC8-4C6E-B13F-C34DDC578763}"
-EndProject
-Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "AcumaticaTransfer", "..\AcumaticaTransfer\AcumaticaTransfer.vbproj", "{D81B4117-E0CD-4C56-B05D-534FA11719CE}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyBIIntegration", "MyBIIntegration\MyBIIntegration.csproj", "{01B7FECF-88F8-4201-8FF1-ED1BE3C1DBE5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -25,14 +21,6 @@ Global
 		{68FB922A-7CC8-4C6E-B13F-C34DDC578763}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{68FB922A-7CC8-4C6E-B13F-C34DDC578763}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{68FB922A-7CC8-4C6E-B13F-C34DDC578763}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D81B4117-E0CD-4C56-B05D-534FA11719CE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D81B4117-E0CD-4C56-B05D-534FA11719CE}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D81B4117-E0CD-4C56-B05D-534FA11719CE}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D81B4117-E0CD-4C56-B05D-534FA11719CE}.Release|Any CPU.Build.0 = Release|Any CPU
-		{01B7FECF-88F8-4201-8FF1-ED1BE3C1DBE5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{01B7FECF-88F8-4201-8FF1-ED1BE3C1DBE5}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{01B7FECF-88F8-4201-8FF1-ED1BE3C1DBE5}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{01B7FECF-88F8-4201-8FF1-ED1BE3C1DBE5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
