@@ -622,8 +622,8 @@ Skipper:
 #Region "Windows File Search"
     Dim countFoldersAndSubfoldersSearched As Integer
     Private Sub WindowsFileSearch()
-        Const startingdirectory As String = "U:\Machine_Shop\"
-        Const target As String = "CXS-10F300"
+        Const startingdirectory As String = "U:\Machine_Shop\01 Jobs\AR1.4\"
+        Const target As String = "CXS-A25-10 _ "
         ' case-sensitive is false
         Dim listFileExtensions As List(Of String) = New List(Of String)({".xlsx"})
         countFoldersAndSubfoldersSearched = 0
@@ -651,9 +651,9 @@ Skipper:
         ' next, search all subfolders
         Dim curFolderSubfolderList = Directory.GetDirectories(sDirectory)
         For Each subfolder1 As String In curFolderSubfolderList
-            If Not IsSubfolderInaccessible(subfolder1) Then
-                recursiveSearchWindowsFile(subfolder1, sTarget, listFileExtensions)
-            End If
+            'If Not IsSubfolderInaccessible(subfolder1) Then
+            recursiveSearchWindowsFile(subfolder1, sTarget, listFileExtensions)
+            'End If
         Next
     End Sub
 
